@@ -3,51 +3,54 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#faf9f5">
 <title>Giá vàng Ngọc Của Nhà Bè</title>
 <style>
-:root{--bg:#faf8f4;--card:#fff;--ink:#1c1a17;--mute:#7a746a;--line:#e8e2d6;--sell:#b8860b;--buy:#2f6f8f;--warn:#fdf1d8;--up:#1a8f4c;--down:#d33a2c}
-@media(prefers-color-scheme:dark){:root{--bg:#141210;--card:#1e1b18;--ink:#f1ece2;--mute:#9a9286;--line:#34302a;--sell:#e0b04a;--buy:#6fb1d1;--warn:#3a2f14;--up:#4cc27f;--down:#ff7a6b}}
+:root{--bg:#faf9f5;--ink:#141413;--mute:#87867f;--line:#e8e6dc;--sell:#c15f3c;--buy:#5b8bb8;--up:#5e7a43;--down:#b8452e;--serif:ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,"Times New Roman",serif}
+@media(prefers-color-scheme:dark){:root{--bg:#1f1e1d;--ink:#f0eee6;--mute:#9a988f;--line:#3a3936;--sell:#e08a6b;--buy:#8fb4d8;--up:#9cba7f;--down:#ef8b76}}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.wrap{max-width:760px;margin:0 auto;padding:0 12px}
-.banner{background:var(--card);border-bottom:1px solid var(--line);padding:8px 0}
-.banner.warn{background:var(--warn)}
-.banner .v{font-weight:650}.banner .s{font-size:12px;color:var(--mute)}
-.top{display:flex;align-items:center;gap:10px;margin:12px 0 8px}
-select{flex:1;min-width:0;font:inherit;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:42px}
-.prices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
-.pr{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
-.pr .l{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
-.pr .p{font-size:clamp(22px,7vw,32px);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.15}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{max-width:640px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 20px 40px}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;color:var(--mute);font-size:12px;letter-spacing:.02em}
+.head b{font-weight:500;color:var(--ink)}
+#banner.warn #sub{color:var(--down)}
+.pick{position:relative;margin:28px 0 22px}
+select{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--ink);font:500 clamp(24px,7vw,32px)/1.2 var(--serif);padding:2px 30px 2px 0;margin:0;cursor:pointer;max-width:100%;outline-offset:4px}
+.pick::after{content:"";position:absolute;left:var(--cx,0);top:50%;width:8px;height:8px;border-right:1.5px solid var(--mute);border-bottom:1.5px solid var(--mute);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.prices{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding-bottom:26px;border-bottom:1px solid var(--line)}
+.pr .l{font-size:12px;color:var(--mute);letter-spacing:.06em;text-transform:uppercase}
+.pr .p{font:500 clamp(26px,8.4vw,44px)/1.1 var(--serif);font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:6px}
 .pr.s .p{color:var(--sell)}.pr.b .p{color:var(--buy)}
-.pr .d{font-size:12px;color:var(--mute);min-height:17px;font-variant-numeric:tabular-nums}
+.pr .d{font-size:13px;color:var(--mute);min-height:20px;margin-top:4px;font-variant-numeric:tabular-nums}
 .up{color:var(--up)}.down{color:var(--down)}
-.row{display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
-.seg{display:flex;flex:1;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
-.seg button{flex:1;border:0;border-right:1px solid var(--line);border-radius:0;padding:8px 4px;min-height:38px}
-.seg button:last-child{border-right:0}
-button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;cursor:pointer;padding:6px 10px}
-button.on{background:var(--ink);color:var(--bg)}
-.lg{display:flex;gap:6px}.lg button{display:inline-flex;align-items:center;gap:6px;min-height:38px}
-.lg i{width:10px;height:10px;border-radius:3px;display:inline-block}.lg .off{opacity:.45}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;position:relative}
-canvas{width:100%;height:clamp(240px,60vw,340px);display:block;touch-action:pan-y;cursor:crosshair}
-#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:7px 9px;border-radius:8px;font-size:12px;display:none;white-space:nowrap;z-index:2}
-.hint{color:var(--mute);font-size:11px;margin:8px 0 24px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:18px 0 6px;flex-wrap:wrap}
+button{font:inherit;color:var(--mute);background:none;border:0;padding:8px 2px;margin:0;cursor:pointer;border-bottom:1.5px solid transparent;min-height:40px}
+button:hover{color:var(--ink)}
+#ranges{display:flex;gap:16px}
+#ranges button.on{color:var(--ink);border-bottom-color:var(--ink)}
+#reset{font-size:13px}
+.lg{display:flex;gap:16px}
+.lg button{display:inline-flex;align-items:center;gap:7px;font-size:13px;border-bottom:0}
+.lg i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.lg .off{opacity:.4}
+.chart{position:relative;margin:0 -6px}
+canvas{width:100%;height:clamp(230px,56vw,320px);display:block;touch-action:pan-y;cursor:crosshair}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.5;display:none;white-space:nowrap;z-index:2}
+.hint{color:var(--mute);font-size:12px;margin-top:14px}
 </style>
 </head>
 <body>
-<div class="banner" id="banner"><div class="wrap"><span class="v">Cập nhật <span id="last">…</span></span><div class="s" id="sub"></div></div></div>
 <div class="wrap">
-  <div class="top"><select id="prod" aria-label="Loại vàng"></select></div>
+  <div class="head" id="banner"><span>Ngọc Của Nhà Bè · VNĐ/chỉ</span><span>Cập nhật <b id="last">…</b></span></div>
+  <div class="pick" id="pick"><select id="prod" aria-label="Loại vàng"></select></div>
   <div class="prices">
     <div class="pr s"><div class="l">Bán ra</div><div class="p" id="ps">—</div><div class="d" id="ds"></div></div>
     <div class="pr b"><div class="l">Mua vào</div><div class="p" id="pb">—</div><div class="d" id="db"></div></div>
   </div>
-  <div class="row"><div class="seg" id="ranges"></div><button id="reset" hidden>Đặt lại</button></div>
-  <div class="row lg" id="lines"></div>
-  <div class="card"><canvas id="c"></canvas><div id="tip"></div></div>
-  <div class="hint">Kéo trên biểu đồ để phóng to · nhấp đúp để đặt lại · VNĐ/chỉ · nguồn ngoccuanhabe.com</div>
+  <div class="bar"><div id="ranges"></div><button id="reset" hidden>Đặt lại zoom</button></div>
+  <div class="chart"><canvas id="c"></canvas><div id="tip"></div></div>
+  <div class="bar"><div class="lg" id="lines"></div></div>
+  <div class="hint" id="sub"></div>
 </div>
 <script>
 const PRODUCTS=[["nt","Nhẫn Trơn 9999"],["y980","Vàng Y 980"],["k18","Vàng Tây 18K"],["k10","Vàng Trắng 10K"]];
@@ -79,7 +82,8 @@ function controls(){
   $("reset").hidden=!st.view;
 }
 const sel=$("prod");for(const [k,n] of PRODUCTS){const o=document.createElement("option");o.value=k;o.textContent=n;sel.appendChild(o)}
-sel.value=st.prod;sel.onchange=()=>{st.prod=sel.value;st.view=null;prices();controls();draw()};
+function chev(){const m=document.createElement("span");m.style.cssText="position:absolute;visibility:hidden;white-space:nowrap;font:"+getComputedStyle(sel).font;m.textContent=sel.options[sel.selectedIndex].text;document.body.appendChild(m);$("pick").style.setProperty("--cx",(m.offsetWidth+10)+"px");m.remove()}
+sel.value=st.prod;chev();sel.onchange=()=>{chev();st.prod=sel.value;st.view=null;prices();controls();draw()};
 
 async function load(){
   const r=await (await fetch("/api/data?range="+st.range)).json();
@@ -89,7 +93,7 @@ async function load(){
   let sub=s?"Kiểm tra lúc "+fmtDT(Date.parse(s.checked_at)):"Đang chờ lần thu thập đầu tiên";
   if(s&&!s.visible)sub+=" · bảng giá đang ẩn (ngoài giờ), hiện giá gần nhất";
   else if(s&&s.fail_count>0)sub+=" · "+(s.note||"lần đọc gần nhất lỗi");
-  $("sub").textContent=sub;$("banner").classList.toggle("warn",!!s&&s.fail_count>0);
+  $("sub").textContent=sub;$("banner").classList.toggle("warn",!!s&&s.fail_count>0);if(document.fonts)document.fonts.ready.then(chev);
   prices();controls();draw();
 }
 function domainX(){
@@ -119,7 +123,7 @@ function draw(){
   g.textAlign="center";g.textBaseline="top";const span=x1-x0,nt=narrow?3:4;
   for(let i=0;i<=nt;i++){const t=x0+span*i/nt;g.fillText(span<=2*864e5?fmtT(t):fmtD(t)+(span<=7*864e5&&!narrow?" "+fmtT(t):""),Math.min(Math.max(X(t),P.l+18),W-P.r-18),H-P.b+7)}
   g.save();g.beginPath();g.rect(P.l,P.t-2,pw,ph+4);g.clip();
-  for(const s of ser){g.strokeStyle=s.c;g.fillStyle=s.c;g.lineWidth=2.2;g.lineJoin="round";g.beginPath();
+  for(const s of ser){g.strokeStyle=s.c;g.fillStyle=s.c;g.lineWidth=2;g.lineJoin="round";g.beginPath();
     let cur=null,started=false;
     for(const [t,v] of s.pts){if(t<=x0){cur=v;continue}
       if(!started){started=true;if(cur!=null)g.moveTo(X(x0),Y(cur));else g.moveTo(X(t),Y(v))}
