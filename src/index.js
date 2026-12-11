@@ -62,8 +62,9 @@ async function api(env, url) {
        ORDER BY site_at, id`
     ).bind(since).all()).results;
   }
+  const two = (await env.DB.prepare("SELECT * FROM readings ORDER BY datetime(site_at) DESC, id DESC LIMIT 2").all()).results;
   return Response.json(
-    { status: status && { checked_at: status.checked_at, visible: !!status.visible, fail_count: status.fail_count, note: status.note },
+    { latest: two[0] ?? null, previous: two[1] ?? null, status: status && { checked_at: status.checked_at, visible: !!status.visible, fail_count: status.fail_count, note: status.note },
       last_update: lastRow?.site_at ?? null, rows },
     { headers: { "cache-control": "public, max-age=60" } }
   );
@@ -76,6 +77,13 @@ export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     if (url.pathname === "/api/data") return api(env, url);
+    if (url.pathname === "/api/crawl") {
+      if (req.method !== "POST") return new Response("POST only", { status: 405 });
+      // Triggered by GitHub Actions every 30 min. Throttled so it can't be used to hammer the shop's site.
+      const s = await env.DB.prepare("SELECT checked_at FROM status WHERE id=1").first();
+      if (s && Date.now() - Date.parse(s.checked_at) < 10 * 60 * 1000) return Response.json({ skipped: "checked recently" });
+      return Response.json(await crawl(env));
+    }
     if (url.pathname === "/") return new Response(page, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60" } });
     return new Response("Not found", { status: 404 });
   },

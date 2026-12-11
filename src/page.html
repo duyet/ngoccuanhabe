@@ -2,48 +2,58 @@
 <html lang="vi">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Giá vàng Ngọc Của Nhà Bè</title>
 <style>
-:root{--bg:#faf8f4;--card:#fff;--ink:#1c1a17;--mute:#7a746a;--line:#e8e2d6;--sell:#b8860b;--buy:#2f6f8f;--warn:#fdf1d8}
-@media(prefers-color-scheme:dark){:root{--bg:#141210;--card:#1e1b18;--ink:#f1ece2;--mute:#9a9286;--line:#34302a;--sell:#e0b04a;--buy:#6fb1d1;--warn:#3a2f14}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-.banner{background:var(--card);border-bottom:1px solid var(--line);padding:16px 20px}
-.banner .t{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em}
-.banner .v{font-size:24px;font-weight:650;margin-top:2px}
-.banner .s{font-size:13px;color:var(--mute);margin-top:2px}
+:root{--bg:#faf8f4;--card:#fff;--ink:#1c1a17;--mute:#7a746a;--line:#e8e2d6;--sell:#b8860b;--buy:#2f6f8f;--warn:#fdf1d8;--up:#1a8f4c;--down:#d33a2c}
+@media(prefers-color-scheme:dark){:root{--bg:#141210;--card:#1e1b18;--ink:#f1ece2;--mute:#9a9286;--line:#34302a;--sell:#e0b04a;--buy:#6fb1d1;--warn:#3a2f14;--up:#4cc27f;--down:#ff7a6b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:0 12px}
+.banner{background:var(--card);border-bottom:1px solid var(--line);padding:8px 0}
 .banner.warn{background:var(--warn)}
-main{max-width:980px;margin:0 auto;padding:16px 16px 40px}
-.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
-.sp{flex:1}
-button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
-button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.chip{display:inline-flex;align-items:center;gap:8px;padding:8px 12px}
-.chip i{width:12px;height:12px;border-radius:3px;display:inline-block}
-.chip.off{opacity:.45}.chip b{font-variant-numeric:tabular-nums}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px;position:relative}
-canvas{width:100%;height:380px;display:block;touch-action:pan-y;cursor:crosshair}
-#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:8px;font-size:13px;display:none;white-space:nowrap;z-index:2}
-.hint{color:var(--mute);font-size:12px;margin-top:8px}
+.banner .v{font-weight:650}.banner .s{font-size:12px;color:var(--mute)}
+.top{display:flex;align-items:center;gap:10px;margin:12px 0 8px}
+select{flex:1;min-width:0;font:inherit;font-weight:600;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:9px 10px;min-height:42px}
+.prices{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.pr{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.pr .l{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.05em}
+.pr .p{font-size:clamp(22px,7vw,32px);font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;line-height:1.15}
+.pr.s .p{color:var(--sell)}.pr.b .p{color:var(--buy)}
+.pr .d{font-size:12px;color:var(--mute);min-height:17px;font-variant-numeric:tabular-nums}
+.up{color:var(--up)}.down{color:var(--down)}
+.row{display:flex;gap:6px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.seg{display:flex;flex:1;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{flex:1;border:0;border-right:1px solid var(--line);border-radius:0;padding:8px 4px;min-height:38px}
+.seg button:last-child{border-right:0}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;cursor:pointer;padding:6px 10px}
+button.on{background:var(--ink);color:var(--bg)}
+.lg{display:flex;gap:6px}.lg button{display:inline-flex;align-items:center;gap:6px;min-height:38px}
+.lg i{width:10px;height:10px;border-radius:3px;display:inline-block}.lg .off{opacity:.45}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:6px;position:relative}
+canvas{width:100%;height:clamp(240px,60vw,340px);display:block;touch-action:pan-y;cursor:crosshair}
+#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:7px 9px;border-radius:8px;font-size:12px;display:none;white-space:nowrap;z-index:2}
+.hint{color:var(--mute);font-size:11px;margin:8px 0 24px}
 </style>
 </head>
 <body>
-<div class="banner" id="banner"><div class="t">Cập nhật lần cuối</div><div class="v" id="last">…</div><div class="s" id="sub"></div></div>
-<main>
-  <div class="row" id="prods"></div>
-  <div class="row">
-    <div id="ranges"></div><div class="sp"></div>
-    <button id="reset" hidden>Đặt lại zoom</button>
+<div class="banner" id="banner"><div class="wrap"><span class="v">Cập nhật <span id="last">…</span></span><div class="s" id="sub"></div></div></div>
+<div class="wrap">
+  <div class="top"><select id="prod" aria-label="Loại vàng"></select></div>
+  <div class="prices">
+    <div class="pr s"><div class="l">Bán ra</div><div class="p" id="ps">—</div><div class="d" id="ds"></div></div>
+    <div class="pr b"><div class="l">Mua vào</div><div class="p" id="pb">—</div><div class="d" id="db"></div></div>
   </div>
-  <div class="row" id="lines"></div>
+  <div class="row"><div class="seg" id="ranges"></div><button id="reset" hidden>Đặt lại</button></div>
+  <div class="row lg" id="lines"></div>
   <div class="card"><canvas id="c"></canvas><div id="tip"></div></div>
-  <div class="hint">Kéo chuột (hoặc ngón tay) trên biểu đồ để phóng to · nhấp đúp để đặt lại · giá tính bằng VNĐ/chỉ · dữ liệu từ ngoccuanhabe.com</div>
-</main>
+  <div class="hint">Kéo trên biểu đồ để phóng to · nhấp đúp để đặt lại · VNĐ/chỉ · nguồn ngoccuanhabe.com</div>
+</div>
 <script>
 const PRODUCTS=[["nt","Nhẫn Trơn 9999"],["y980","Vàng Y 980"],["k18","Vàng Tây 18K"],["k10","Vàng Trắng 10K"]];
 const RANGES=[["1","1 ngày"],["7","7 ngày"],["30","30 ngày"],["all","Tất cả"]];
-const LINES=[["sell","Bán ra","var(--sell)"],["buy","Mua vào","var(--buy)"]];
-const st={prod:"nt",range:"7",on:{sell:true,buy:true},rows:[],view:null,hover:null,sel:null};
+const LINES=[["sell","Bán ra","--sell"],["buy","Mua vào","--buy"]];
+const st={prod:"nt",range:"7",on:{sell:true,buy:true},rows:[],latest:null,prev:null,view:null,hover:null,sel:null};
 const $=id=>document.getElementById(id);
 const TZ="Asia/Ho_Chi_Minh";
 const fmtDT=t=>new Intl.DateTimeFormat("vi-VN",{timeZone:TZ,hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit",year:"numeric",hour12:false}).format(t);
@@ -52,68 +62,76 @@ const fmtT=t=>new Intl.DateTimeFormat("vi-VN",{timeZone:TZ,hour:"2-digit",minute
 const fmtP=v=>v.toLocaleString("vi-VN");
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 
-function mk(el,items,key){el.innerHTML="";for(const [k,l] of items){const b=document.createElement("button");b.textContent=l;b.className=st[key]===k?"on":"";b.onclick=()=>{st[key]=k;if(key==="range"){st.view=null;load()}else{st.view=null;draw();buildUI()}};el.appendChild(b)}}
-function buildUI(){
-  mk($("prods"),PRODUCTS,"prod");mk($("ranges"),RANGES,"range");
-  const last=st.rows[st.rows.length-1];
+function prices(){
+  const L=st.latest,P=st.prev;
+  for(const [k,id,d] of [["sell","ps","ds"],["buy","pb","db"]]){
+    $(id).textContent=L?fmtP(L[st.prod+"_"+k]):"—";
+    let h="";if(L&&P){const x=L[st.prod+"_"+k]-P[st.prod+"_"+k];if(x)h=`<span class="${x>0?"up":"down"}">${x>0?"▲":"▼"} ${fmtP(Math.abs(x))}</span>`}
+    $(d).innerHTML=h;
+  }
+}
+function controls(){
+  $("ranges").innerHTML="";
+  for(const [k,l] of RANGES){const b=document.createElement("button");b.textContent=l;b.className=st.range===k?"on":"";b.onclick=()=>{st.range=k;st.view=null;load()};$("ranges").appendChild(b)}
   $("lines").innerHTML="";
-  for(const [k,l,c] of LINES){const b=document.createElement("button");b.className="chip"+(st.on[k]?"":" off");
-    const v=last?last[st.prod+"_"+k]:null;
-    b.innerHTML=`<i style="background:${c}"></i>${l}${v?` <b>${fmtP(v)}</b>`:""}`;
-    b.onclick=()=>{if(st.on[k]&&!st.on[k==="sell"?"buy":"sell"])return;st.on[k]=!st.on[k];st.view=null;draw();buildUI()};$("lines").appendChild(b)}
+  for(const [k,l,c] of LINES){const b=document.createElement("button");b.className=st.on[k]?"":"off";b.innerHTML=`<i style="background:var(${c})"></i>${l}`;
+    b.onclick=()=>{const o=k==="sell"?"buy":"sell";if(st.on[k]&&!st.on[o])return;st.on[k]=!st.on[k];st.view=null;controls();draw()};$("lines").appendChild(b)}
   $("reset").hidden=!st.view;
 }
+const sel=$("prod");for(const [k,n] of PRODUCTS){const o=document.createElement("option");o.value=k;o.textContent=n;sel.appendChild(o)}
+sel.value=st.prod;sel.onchange=()=>{st.prod=sel.value;st.view=null;prices();controls();draw()};
+
 async function load(){
   const r=await (await fetch("/api/data?range="+st.range)).json();
-  st.rows=r.rows.map(x=>({...x,t:Date.parse(x.site_at)}));
-  const b=$("banner"),s=r.status;
-  $("last").textContent=r.last_update?fmtDT(Date.parse(r.last_update)):"Chưa có dữ liệu";
-  let sub=s?"Kiểm tra lúc "+fmtDT(Date.parse(s.checked_at))+" · tự động mỗi 30 phút":"Đang chờ lần thu thập đầu tiên";
-  if(s&&!s.visible)sub+=" · Bảng giá đang ẩn (ngoài giờ mở cửa), hiển thị giá gần nhất";
-  else if(s&&s.fail_count>0)sub+=" · "+(s.note||"Lần đọc gần nhất lỗi");
-  $("sub").textContent=sub;b.classList.toggle("warn",!!s&&(s.fail_count>0));
-  buildUI();draw();
+  st.rows=r.rows.map(x=>({...x,t:Date.parse(x.site_at)}));st.latest=r.latest;st.prev=r.previous;
+  const s=r.status;
+  $("last").textContent=r.last_update?fmtDT(Date.parse(r.last_update)):"— chưa có dữ liệu";
+  let sub=s?"Kiểm tra lúc "+fmtDT(Date.parse(s.checked_at)):"Đang chờ lần thu thập đầu tiên";
+  if(s&&!s.visible)sub+=" · bảng giá đang ẩn (ngoài giờ), hiện giá gần nhất";
+  else if(s&&s.fail_count>0)sub+=" · "+(s.note||"lần đọc gần nhất lỗi");
+  $("sub").textContent=sub;$("banner").classList.toggle("warn",!!s&&s.fail_count>0);
+  prices();controls();draw();
 }
 function domainX(){
-  const now=Date.now(),rows=st.rows;
   if(st.view)return st.view;
-  const first=rows.length?rows[0].t:now-864e5;
-  const lo=st.range==="all"?first:Math.max(now-(+st.range)*864e5,0);
+  const now=Date.now(),first=st.rows.length?st.rows[0].t:now-864e5;
+  const lo=st.range==="all"?first:now-(+st.range)*864e5;
   return [Math.min(lo,now-36e5),now];
 }
 let geo=null;
+const col=c=>css(c);
 function draw(){
   const cv=$("c"),dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
   cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
-  const P={l:78,r:14,t:12,b:28},pw=W-P.l-P.r,ph=H-P.t-P.b;
-  const [x0,x1]=domainX(),keys=LINES.filter(l=>st.on[l[0]]);
-  const ser=keys.map(([k,l,c])=>({k,l,c,pts:st.rows.map(r=>[r.t,r[st.prod+"_"+k]])}));
-  // values visible in view, including the step value in effect at the left edge
-  let vals=[];for(const s of ser){let carry=null;for(const [t,v] of s.pts){if(t<=x0)carry=v;else if(t<=x1)vals.push(v)}if(carry!=null)vals.push(carry)}
-  const ink=css("--ink"),mute=css("--mute"),line=css("--line");
+  const narrow=W<520,P={l:narrow?50:76,r:10,t:10,b:26},pw=W-P.l-P.r,ph=H-P.t-P.b;
+  const fy=v=>narrow?(v/1e6).toFixed(2).replace(".",",")+"tr":fmtP(Math.round(v/1000)*1000);
+  const [x0,x1]=domainX();
+  const ser=LINES.filter(l=>st.on[l[0]]).map(([k,l,c])=>({k,l,c:col(c),pts:st.rows.map(r=>[r.t,r[st.prod+"_"+k]])}));
+  const vals=[];for(const s of ser){let carry=null;for(const [t,v] of s.pts){if(t<=x0)carry=v;else if(t<=x1)vals.push(v)}if(carry!=null)vals.push(carry)}
+  const mute=css("--mute"),line=css("--line");
   geo={P,pw,ph,x0,x1,W,H,ser};
-  g.font="12px system-ui,sans-serif";g.fillStyle=mute;g.strokeStyle=line;g.lineWidth=1;
+  g.font="11px system-ui,sans-serif";g.fillStyle=mute;g.strokeStyle=line;g.lineWidth=1;
   if(!vals.length){g.textAlign="center";g.fillText(st.rows.length?"Không có thay đổi giá trong khoảng này":"Chưa có dữ liệu",W/2,H/2);return}
   let lo=Math.min(...vals),hi=Math.max(...vals);if(hi-lo<1){lo-=1;hi+=1}const pad=(hi-lo)*.12||hi*.01;lo-=pad;hi+=pad;
-  geo.lo=lo;geo.hi=hi;
-  const X=t=>P.l+(t-x0)/(x1-x0)*pw,Y=v=>P.t+(1-(v-lo)/(hi-lo))*ph;geo.X=X;geo.Y=Y;
+  const X=t=>P.l+(t-x0)/(x1-x0)*pw,Y=v=>P.t+(1-(v-lo)/(hi-lo))*ph;
   g.textAlign="right";g.textBaseline="middle";
-  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);g.beginPath();g.moveTo(P.l,y);g.lineTo(W-P.r,y);g.stroke();g.fillText(fmtP(Math.round(v/1000)*1000),P.l-8,y)}
-  g.textAlign="center";g.textBaseline="top";const span=x1-x0;
-  for(let i=0;i<=4;i++){const t=x0+span*i/4;g.fillText(span<=2*864e5?fmtT(t):fmtD(t)+(span<=7*864e5?" "+fmtT(t):""),Math.min(Math.max(X(t),P.l+22),W-P.r-22),H-P.b+8)}
+  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);g.beginPath();g.moveTo(P.l,y);g.lineTo(W-P.r,y);g.stroke();g.fillText(fy(v),P.l-6,y)}
+  g.textAlign="center";g.textBaseline="top";const span=x1-x0,nt=narrow?3:4;
+  for(let i=0;i<=nt;i++){const t=x0+span*i/nt;g.fillText(span<=2*864e5?fmtT(t):fmtD(t)+(span<=7*864e5&&!narrow?" "+fmtT(t):""),Math.min(Math.max(X(t),P.l+18),W-P.r-18),H-P.b+7)}
   g.save();g.beginPath();g.rect(P.l,P.t-2,pw,ph+4);g.clip();
-  for(const s of ser){g.strokeStyle=s.c.startsWith("var")?css(s.c.slice(4,-1)):s.c;g.lineWidth=2.2;g.lineJoin="round";g.beginPath();
+  for(const s of ser){g.strokeStyle=s.c;g.fillStyle=s.c;g.lineWidth=2.2;g.lineJoin="round";g.beginPath();
     let cur=null,started=false;
-    for(const [t,v] of s.pts){ if(t<=x0){cur=v;continue}
-      if(!started){const y0=cur??v;g.moveTo(X(x0),Y(y0));started=true;if(cur==null)g.moveTo(X(t),Y(v))}
-      g.lineTo(X(t),Y(started&&cur!=null?cur:v));g.lineTo(X(t),Y(v));cur=v}
+    for(const [t,v] of s.pts){if(t<=x0){cur=v;continue}
+      if(!started){started=true;if(cur!=null)g.moveTo(X(x0),Y(cur));else g.moveTo(X(t),Y(v))}
+      if(cur!=null)g.lineTo(X(t),Y(cur));g.lineTo(X(t),Y(v));cur=v}
     if(!started&&cur!=null){g.moveTo(X(x0),Y(cur));started=true}
     if(started)g.lineTo(X(Math.min(x1,Date.now())),Y(cur));g.stroke();
-    for(const [t,v] of s.pts)if(t>x0&&t<=x1){g.fillStyle=g.strokeStyle;g.beginPath();g.arc(X(t),Y(v),2.6,0,7);g.fill()}}
+    if(!narrow)for(const [t,v] of s.pts)if(t>x0&&t<=x1){g.beginPath();g.arc(X(t),Y(v),2.4,0,7);g.fill()}}
   g.restore();
+  geo.X=X;geo.Y=Y;
   if(st.sel){g.fillStyle="rgba(120,120,120,.18)";const a=Math.min(st.sel[0],st.sel[1]),b=Math.max(st.sel[0],st.sel[1]);g.fillRect(a,P.t,b-a,ph)}
   if(st.hover!=null){const hx=st.hover,t=x0+(hx-P.l)/pw*(x1-x0);g.strokeStyle=mute;g.setLineDash([4,4]);g.beginPath();g.moveTo(hx,P.t);g.lineTo(hx,P.t+ph);g.stroke();g.setLineDash([]);
-    for(const s of ser){const v=at(s,t);if(v!=null){g.fillStyle=s.c.startsWith("var")?css(s.c.slice(4,-1)):s.c;g.beginPath();g.arc(hx,Y(v),4.5,0,7);g.fill()}}}
+    for(const s of ser){const v=at(s,t);if(v!=null){g.fillStyle=s.c;g.beginPath();g.arc(hx,Y(v),4.5,0,7);g.fill()}}}
 }
 function at(s,t){let v=null;for(const [pt,pv] of s.pts){if(pt<=t)v=pv;else break}return v}
 function rowAt(t){let r=null;for(const x of st.rows){if(x.t<=t)r=x;else break}return r}
@@ -121,20 +139,20 @@ const cv=$("c"),tip=$("tip");
 const px=e=>e.clientX-cv.getBoundingClientRect().left;
 let drag=null;
 cv.addEventListener("pointerdown",e=>{drag=px(e);st.sel=[drag,drag];cv.setPointerCapture(e.pointerId)});
-cv.addEventListener("pointermove",e=>{const x=px(e);if(drag!=null){st.sel=[drag,x];st.hover=null;tip.style.display="none";draw();return}hover(x,e)});
-cv.addEventListener("pointerup",e=>{if(drag==null)return;const a=Math.min(drag,px(e)),b=Math.max(drag,px(e));drag=null;st.sel=null;
-  if(b-a>8&&geo){const {P,pw,x0,x1}=geo,t=x=>x0+(Math.min(Math.max(x,P.l),P.l+pw)-P.l)/pw*(x1-x0);let n0=t(a),n1=t(b);if(n1-n0<6e4){const m=(n0+n1)/2;n0=m-3e4;n1=m+3e4}st.view=[n0,n1];buildUI()}draw()});
-cv.addEventListener("pointerleave",()=>{st.hover=null;tip.style.display="none";if(drag==null)draw()});
-cv.addEventListener("dblclick",()=>{st.view=null;buildUI();draw()});
-$("reset").onclick=()=>{st.view=null;buildUI();draw()};
-function hover(x,e){
+cv.addEventListener("pointermove",e=>{const x=px(e);if(drag!=null){st.sel=[drag,x];st.hover=null;tip.style.display="none";draw();return}hover(x)});
+cv.addEventListener("pointerup",e=>{if(drag==null)return;const x=px(e),a=Math.min(drag,x),b=Math.max(drag,x);drag=null;st.sel=null;
+  if(b-a>8&&geo){const {P,pw,x0,x1}=geo,t=q=>x0+(Math.min(Math.max(q,P.l),P.l+pw)-P.l)/pw*(x1-x0);let n0=t(a),n1=t(b);if(n1-n0<6e4){const m=(n0+n1)/2;n0=m-3e4;n1=m+3e4}st.view=[n0,n1];$("reset").hidden=false;draw()}
+  else{draw();hover(x)}});
+cv.addEventListener("pointerleave",e=>{if(e.pointerType==="touch")return;st.hover=null;tip.style.display="none";if(drag==null)draw()});
+const resetZoom=()=>{st.view=null;$("reset").hidden=true;draw()};
+cv.addEventListener("dblclick",resetZoom);$("reset").onclick=resetZoom;
+function hover(x){
   if(!geo||!geo.ser.length||x<geo.P.l||x>geo.W-geo.P.r){st.hover=null;tip.style.display="none";draw();return}
   st.hover=x;const t=geo.x0+(x-geo.P.l)/geo.pw*(geo.x1-geo.x0),r=rowAt(t);draw();
   if(!r){tip.style.display="none";return}
-  const [_,pl]=PRODUCTS.find(p=>p[0]===st.prod);
-  tip.innerHTML=`<div style="opacity:.7">${pl} · giá từ ${fmtDT(r.t)}</div>`+geo.ser.map(s=>`<div><span style="color:${s.c.startsWith("var")?css(s.c.slice(4,-1)):s.c}">●</span> ${s.l}: <b>${fmtP(r[st.prod+"_"+s.k])}</b></div>`).join("");
-  tip.style.display="block";const cr=cv.parentElement.getBoundingClientRect(),tw=tip.offsetWidth;
-  let left=x+16;if(left+tw>cr.width-8)left=x-tw-16;tip.style.left=Math.max(4,left)+"px";tip.style.top="24px";
+  tip.innerHTML=`<div style="opacity:.7">từ ${fmtDT(r.t)}</div>`+geo.ser.map(s=>`<div><span style="color:${s.c}">●</span> ${s.l}: <b>${fmtP(r[st.prod+"_"+s.k])}</b></div>`).join("");
+  tip.style.display="block";const w=cv.parentElement.clientWidth,tw=tip.offsetWidth;
+  let left=x+14;if(left+tw>w-4)left=x-tw-14;tip.style.left=Math.max(4,left)+"px";tip.style.top="14px";
 }
 addEventListener("resize",draw);
 load();setInterval(load,5*60*1000);

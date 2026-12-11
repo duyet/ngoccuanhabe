@@ -1,6 +1,6 @@
 # ngoc-cua-gold
-Cron Worker (every 30 min) that reads the "Bảng Giá Vàng" table on ngoccuanhabe.com, stores a D1 row only when a price changes, and serves a chart page at ngoccuanhabe.duyet.net.
+Tracks the "Bảng Giá Vàng" table on ngoccuanhabe.com and serves a chart at https://ngoccuanhabe.duyet.net.
 
-Deploy (needs CLOUDFLARE_API_TOKEN with Workers Scripts, D1 and Zone/DNS edit for duyet.net):
-    npm i && npx wrangler deploy
-The D1 schema is already applied (migrations/0001_init.sql). Tests: node test/parse.test.mjs
+- `.github/workflows/crawl.yml` — every 30 min POSTs `/api/crawl` (throttled to once per 10 min). Used instead of a Cloudflare cron because the account is at the Free cron limit.
+- `.github/workflows/deploy.yml` — deploys on push to `main`. Needs repo secret `CLOUDFLARE_API_TOKEN` (Workers Scripts:Edit, D1:Edit, Zone Workers Routes/DNS:Edit for duyet.net).
+- D1 schema: `migrations/0001_init.sql` (already applied). Tests: `node test/parse.test.mjs`
