@@ -1,7 +1,7 @@
 name: crawl
 on:
   schedule:
-    - cron: "7,37 * * * *"   # off the :00/:30 peak, when GitHub drops scheduled runs
+    - cron: "7,22,37,52 * * * *"   # every 15 min, off the :00/:30 peak; backup to the Durable Object alarm
   workflow_dispatch:
 jobs:
   crawl:

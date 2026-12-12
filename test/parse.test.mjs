@@ -1,4 +1,4 @@
-import { parseGoldTable, readTable } from "../src/parse.js";
+import { parseFirecrawl, parseGoldTable, readTable } from "../src/parse.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
@@ -39,4 +39,16 @@ assert.ok(read.length < 5000, "stopped early: " + read.length);
 assert.deepEqual(parseGoldTable(read), parseGoldTable(real));
 // no table on the page: reads the whole body
 assert.deepEqual(parseGoldTable(await readTable(new Response("<html>closed</html>"))), { visible: false });
+// Firecrawl rows go through the same validation as the page parser
+const fcRow = (n, a, b) => ({ loai_vang: n, mua_vao: a, ban_ra: b, updated_at: "Cập Nhật Ngày 12/12/2026 / 14:29" });
+const fc = { table: [fcRow("Nhẫn Trơn 9999", "11.920.000đ", "12.250.000đ"), fcRow("Vàng Y 980", "11.610.000đ", "12.040.000đ"),
+  fcRow("Vàng Tây 18K (QP 610)", "7.230.000đ", "7.660.000đ"), fcRow("Vàng Trắng 10K", "4.720.000đ", "5.130.000đ")] };
+r = parseFirecrawl(fc);
+assert.equal(r.siteAt, "2026-12-12T14:29:00+07:00");
+assert.deepEqual(r.prices, { nt_buy: 11920000, nt_sell: 12250000, y980_buy: 11610000, y980_sell: 12040000,
+  k18_buy: 7230000, k18_sell: 7660000, k10_buy: 4720000, k10_sell: 5130000 });
+assert.ok(parseFirecrawl({ table: [] }).error, "empty extraction is a failure, not a closed shop");
+assert.ok(parseFirecrawl(null).error);
+assert.ok(parseFirecrawl({ table: fc.table.slice(0, 3) }).error, "missing row rejected");
+assert.ok(parseFirecrawl({ table: [fcRow("Nhẫn Trơn 9999", "12.250.000đ", "11.920.000đ"), ...fc.table.slice(1)] }).error, "sell < buy rejected");
 console.log("parse tests ok");

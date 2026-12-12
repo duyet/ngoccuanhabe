@@ -4,4 +4,5 @@ Tracks the "Bảng Giá Vàng" table on ngoccuanhabe.com and serves a chart at h
 - Crawling runs in the `Crawler` Durable Object (SQLite, Free plan): a self-rearming alarm polls every 10 min 06:00–21:00 ICT and hourly otherwise. Used instead of a Cloudflare cron because the account is at the Free cron limit.
 - `.github/workflows/crawl.yml` — watchdog that POSTs `/api/crawl` (crawls if the last check is over 5 min old, re-arms the alarm). `/api/data` also re-arms it when data is over 2 h stale.
 - `.github/workflows/deploy.yml` — deploys on push to `main`. Needs repo secret `CLOUDFLARE_API_TOKEN`: fill `.env.local` (see `.env.example`), then `gh secret set -f .env.local` (Workers Scripts:Edit, D1:Edit, Zone Workers Routes/DNS:Edit for duyet.net).
+- Extraction: own parser first; Firecrawl JSON extraction (`maxAge: 0`) only when it fails, if the `FIRECRAWL_API_KEY` Worker secret is set. Force it with `POST /api/crawl?via=firecrawl`. Readings are stored only when a price changes.
 - D1 schema: `migrations/0001_init.sql` (already applied). Tests: `node test/parse.test.mjs`

@@ -90,3 +90,13 @@ export async function readTable(res) {
     }
   }
 }
+
+// Firecrawl JSON rows, re-rendered as table text so the same parser validates them
+// (row names, VND ranges, sell >= buy, update time).
+export function parseFirecrawl(json) {
+  const rows = json?.table;
+  if (!Array.isArray(rows) || !rows.length) return { visible: true, error: "no rows" };
+  const lines = ["Bảng Giá Vàng", "Mua vào | Bán ra", "Cập Nhật Ngày " + rows[0].updated_at,
+    ...rows.map((r) => [r.loai_vang, r.mua_vao, r.ban_ra].join("\n"))];
+  return parseGoldTable(lines.join("\n"));
+}

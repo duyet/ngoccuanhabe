@@ -1,27 +1,84 @@
 import { DurableObject } from "cloudflare:workers";
-import { parseGoldTable, readTable } from "./parse.js";
+import { parseFirecrawl, parseGoldTable, readTable } from "./parse.js";
 import page from "./page.html";
 
 const SOURCE = "https://ngoccuanhabe.com/";
 const COLS = ["nt_buy", "nt_sell", "y980_buy", "y980_sell", "k18_buy", "k18_sell", "k10_buy", "k10_sell"];
 
-async function crawl(env) {
-  const now = new Date().toISOString();
-  let res, note = null, parsed = null;
-  try {
-    res = await fetch(SOURCE, { headers: { "user-agent": "Mozilla/5.0 (compatible; ngoc-cua-gold-tracker)", "accept-language": "vi" } });
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    parsed = parseGoldTable(await readTable(res));
-  } catch (e) {
-    note = "Lỗi tải trang: " + e.message;
+const FIRECRAWL_REQUEST = {
+  url: SOURCE,
+  onlyMainContent: true,
+  includeTags: [".table-price", ".date-update-table-price"],
+  maxAge: 0, // live prices: never accept Firecrawl's cache
+  formats: [{
+    type: "json",
+    schema: {
+      type: "object",
+      properties: {
+        table: {
+          type: "array",
+          items: {
+            type: "object",
+            required: ["loai_vang", "mua_vao", "ban_ra", "updated_at"],
+            properties: { loai_vang: { type: "string" }, mua_vao: { type: "string" }, ban_ra: { type: "string" }, updated_at: { type: "string" } },
+          },
+        },
+      },
+    },
+    // no example prices here: on a failed extraction an LLM can echo them back as real data
+    prompt: "Extract every row of the gold price table (.table-price > table). loai_vang: product name exactly as shown. " +
+      "mua_vao and ban_ra: the 'Mua vào' and 'Bán ra' prices exactly as shown. updated_at: the 'Cập Nhật Ngày' text from " +
+      ".date-update-table-price, the same for every row. Return an empty table if there is no price table.",
+  }],
+};
+
+async function firecrawl(env) {
+  const res = await fetch("https://api.firecrawl.dev/v2/scrape", {
+    method: "POST",
+    headers: { authorization: "Bearer " + env.FIRECRAWL_API_KEY, "content-type": "application/json" },
+    body: JSON.stringify(FIRECRAWL_REQUEST),
+  });
+  const body = await res.json().catch(() => null);
+  if (!res.ok || !body?.success) throw new Error("HTTP " + res.status + (body?.error ? " " + body.error : ""));
+  return parseFirecrawl(body.data?.json);
+}
+
+// Own parser first (free, ~7 ms CPU). Firecrawl only when that fails (site unreachable or markup
+// changed) or when forced with via=firecrawl. A hidden table is a valid answer, not a failure.
+async function extract(env, via) {
+  let err = null;
+  if (via !== "firecrawl") {
+    try {
+      const res = await fetch(SOURCE, { headers: { "user-agent": "Mozilla/5.0 (compatible; ngoc-cua-gold-tracker)", "accept-language": "vi" } });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const parsed = parseGoldTable(await readTable(res));
+      if (!parsed.error) return { parsed, source: "site" };
+      err = "Không đọc được bảng giá: " + parsed.error;
+    } catch (e) {
+      err = "Lỗi tải trang: " + e.message;
+    }
   }
+  if (!env.FIRECRAWL_API_KEY) return { note: err ?? "FIRECRAWL_API_KEY chưa cấu hình" };
+  try {
+    const parsed = await firecrawl(env);
+    if (!parsed.error) return { parsed, source: "firecrawl" };
+    err = [err, "Firecrawl: " + parsed.error].filter(Boolean).join("; ");
+  } catch (e) {
+    err = [err, "Firecrawl: " + e.message].filter(Boolean).join("; ");
+  }
+  return { note: err };
+}
+
+async function crawl(env, via) {
+  const now = new Date().toISOString();
+  const { parsed, source, note } = await extract(env, via);
   const prev = await env.DB.prepare("SELECT * FROM status WHERE id=1").first();
-  if (!parsed || parsed.error) {
+  if (!parsed) {
     const fails = (prev?.fail_count || 0) + 1;
     await env.DB.prepare(
       `INSERT INTO status(id,checked_at,visible,site_at,fail_count,note) VALUES(1,?1,?2,?3,?4,?5)
        ON CONFLICT(id) DO UPDATE SET checked_at=?1,fail_count=?4,note=?5`
-    ).bind(now, parsed ? 1 : (prev?.visible ?? 0), prev?.site_at ?? null, fails, note || "Không đọc được bảng giá: " + parsed.error).run();
+    ).bind(now, prev?.visible ?? 0, prev?.site_at ?? null, fails, note).run();
     return { ok: false };
   }
   if (!parsed.visible) {
@@ -30,7 +87,7 @@ async function crawl(env) {
        ON CONFLICT(id) DO UPDATE SET checked_at=?1,visible=0,fail_count=0,note=?2`
     ).bind(now, "Bảng giá không có trên trang (ngoài giờ mở cửa).").run();
     // keep the previous site_at so the banner still shows the last known update
-    return { ok: true, visible: false };
+    return { ok: true, visible: false, source };
   }
   const last = await env.DB.prepare("SELECT * FROM readings ORDER BY id DESC LIMIT 1").first();
   const changed = !last || COLS.some((c) => last[c] !== parsed.prices[c]);
@@ -43,7 +100,7 @@ async function crawl(env) {
     `INSERT INTO status(id,checked_at,visible,site_at,fail_count,note) VALUES(1,?1,1,?2,0,NULL)
      ON CONFLICT(id) DO UPDATE SET checked_at=?1,visible=1,site_at=?2,fail_count=0,note=NULL`
   ).bind(now, parsed.siteAt).run();
-  return { ok: true, visible: true, changed };
+  return { ok: true, visible: true, changed, source };
 }
 
 const MIN = 60e3;
@@ -67,11 +124,11 @@ export class Crawler extends DurableObject {
   async ensureAlarm() {
     if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + 5000);
   }
-  async crawlNow() {
+  async crawlNow(via) {
     await this.ensureAlarm();
     const s = await this.env.DB.prepare("SELECT checked_at FROM status WHERE id=1").first();
     if (s && Date.now() - Date.parse(s.checked_at) < 5 * MIN) return { skipped: "checked recently" };
-    return crawl(this.env);
+    return crawl(this.env, via);
   }
 }
 const crawler = (env) => env.CRAWLER.get(env.CRAWLER.idFromName("main"));
@@ -110,7 +167,7 @@ export default {
     if (url.pathname === "/api/crawl") {
       if (req.method !== "POST") return new Response("POST only", { status: 405 });
       // Manual trigger and watchdog (GitHub Actions). Throttled inside the Crawler so it can't hammer the shop's site.
-      return Response.json(await crawler(env).crawlNow());
+      return Response.json(await crawler(env).crawlNow(url.searchParams.get("via")));
     }
     if (url.pathname === "/") return new Response(page, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60" } });
     return new Response("Not found", { status: 404 });
