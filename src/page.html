@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#faf9f5">
 <title>Giá vàng Ngọc Của Nhà Bè</title>
 <style>
-:root{--bg:#faf9f5;--ink:#141413;--mute:#87867f;--line:#e8e6dc;--sell:#c15f3c;--buy:#5b8bb8;--up:#5e7a43;--down:#b8452e;--serif:ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,"Times New Roman",serif}
-@media(prefers-color-scheme:dark){:root{--bg:#1f1e1d;--ink:#f0eee6;--mute:#9a988f;--line:#3a3936;--sell:#e08a6b;--buy:#8fb4d8;--up:#9cba7f;--down:#ef8b76}}
+:root{--bg:#faf9f5;--ink:#141413;--mute:#87867f;--line:#e8e6dc;--sell:#c15f3c;--buy:#5b8bb8;--up:#5e7a43;--down:#b8452e;--tint:#f3e3d2;--zebra:#f3f0e8;--serif:ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,"Times New Roman",serif}
+@media(prefers-color-scheme:dark){:root{--bg:#1f1e1d;--ink:#f0eee6;--mute:#9a988f;--line:#3a3936;--sell:#e08a6b;--buy:#8fb4d8;--up:#9cba7f;--down:#ef8b76;--tint:#3a312b;--zebra:#272624}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 .wrap{max-width:640px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 20px 40px}
@@ -37,6 +37,25 @@ button:hover{color:var(--ink)}
 canvas{width:100%;height:clamp(230px,56vw,320px);display:block;touch-action:pan-y;cursor:crosshair}
 #tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.5;display:none;white-space:nowrap;z-index:2}
 .hint{color:var(--mute);font-size:12px;margin-top:14px}
+.tbl{margin-top:34px}
+.tbl .th{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.tbl h2{font:500 22px/1.2 var(--serif);margin:0}
+.tbl h2 span{font:italic 14px var(--serif);color:var(--mute)}
+#tat{font-size:12px;font-style:italic;color:var(--mute);font-variant-numeric:tabular-nums}
+table{width:100%;border-collapse:separate;border-spacing:0 4px;font-variant-numeric:tabular-nums}
+th,td{padding:12px;text-align:right;white-space:nowrap}
+th{font-weight:500;font-size:13px;background:var(--tint);vertical-align:bottom}
+th small{display:block;font-weight:400;font-size:11px;color:var(--mute)}
+th:first-child,td:first-child{text-align:left;white-space:normal;border-radius:10px 0 0 10px}
+th:last-child,td:last-child{border-radius:0 10px 10px 0}
+td{font:500 17px/1.2 var(--serif)}
+td:first-child{font:15px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+td:first-child small{color:var(--mute);font-size:12px}
+td.b{color:var(--buy)}td.s{color:var(--sell)}
+tbody tr{cursor:pointer}
+tbody tr:nth-child(even) td{background:var(--zebra)}
+tbody tr.on td:first-child{font-weight:600}
+@media(max-width:420px){th,td{padding:10px 8px}td{font-size:15px}td:first-child{font-size:14px}}
 </style>
 </head>
 <body>
@@ -50,16 +69,21 @@ canvas{width:100%;height:clamp(230px,56vw,320px);display:block;touch-action:pan-
   <div class="bar"><div id="ranges"></div><button id="reset" hidden>Đặt lại zoom</button></div>
   <div class="chart"><canvas id="c"></canvas><div id="tip"></div></div>
   <div class="bar"><div class="lg" id="lines"></div></div>
+  <section class="tbl">
+    <div class="th"><h2>Bảng giá vàng <span>(giá tham khảo)</span></h2><span id="tat"></span></div>
+    <table><thead><tr><th>Loại vàng</th><th>Mua vào<small>VNĐ/chỉ</small></th><th>Bán ra<small>VNĐ/chỉ</small></th></tr></thead><tbody id="tb"></tbody></table>
+  </section>
   <div class="hint" id="sub"></div>
 </div>
 <script>
-const PRODUCTS=[["nt","Nhẫn Trơn 9999"],["y980","Vàng Y 980"],["k18","Vàng Tây 18K"],["k10","Vàng Trắng 10K"]];
+const PRODUCTS=[["nt","Nhẫn Trơn 9999"],["y980","Vàng Y 980"],["k18","Vàng Tây 18K","QP 610"],["k10","Vàng Trắng 10K"]];
 const RANGES=[["1","1 ngày"],["7","7 ngày"],["30","30 ngày"],["all","Tất cả"]];
 const LINES=[["sell","Bán ra","--sell"],["buy","Mua vào","--buy"]];
 const st={prod:"nt",range:"7",on:{sell:true,buy:true},rows:[],latest:null,prev:null,view:null,hover:null,sel:null};
 const $=id=>document.getElementById(id);
 const TZ="Asia/Ho_Chi_Minh";
 const fmtDT=t=>new Intl.DateTimeFormat("vi-VN",{timeZone:TZ,hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit",year:"numeric",hour12:false}).format(t);
+const fmtDay=t=>new Intl.DateTimeFormat("vi-VN",{timeZone:TZ,day:"2-digit",month:"2-digit",year:"numeric"}).format(t);
 const fmtD=t=>new Intl.DateTimeFormat("vi-VN",{timeZone:TZ,day:"2-digit",month:"2-digit"}).format(t);
 const fmtT=t=>new Intl.DateTimeFormat("vi-VN",{timeZone:TZ,hour:"2-digit",minute:"2-digit",hour12:false}).format(t);
 const fmtP=v=>v.toLocaleString("vi-VN");
@@ -72,6 +96,15 @@ function prices(){
     let h="";if(L&&P){const x=L[st.prod+"_"+k]-P[st.prod+"_"+k];if(x)h=`<span class="${x>0?"up":"down"}">${x>0?"▲":"▼"} ${fmtP(Math.abs(x))}</span>`}
     $(d).innerHTML=h;
   }
+  table();
+}
+function table(){
+  const L=st.latest;
+  $("tat").textContent=L?"Cập nhật "+fmtDay(Date.parse(L.site_at))+" / "+fmtT(Date.parse(L.site_at)):"";
+  $("tb").innerHTML="";
+  for(const [k,n,q] of PRODUCTS){const tr=document.createElement("tr");tr.className=k===st.prod?"on":"";
+    tr.innerHTML=`<td>${n}${q?` <small>(${q})</small>`:""}</td><td class="b">${L?fmtP(L[k+"_buy"])+"đ":"—"}</td><td class="s">${L?fmtP(L[k+"_sell"])+"đ":"—"}</td>`;
+    tr.onclick=()=>setProd(k);$("tb").appendChild(tr)}
 }
 function controls(){
   $("ranges").innerHTML="";
@@ -83,7 +116,8 @@ function controls(){
 }
 const sel=$("prod");for(const [k,n] of PRODUCTS){const o=document.createElement("option");o.value=k;o.textContent=n;sel.appendChild(o)}
 function chev(){const m=document.createElement("span");m.style.cssText="position:absolute;visibility:hidden;white-space:nowrap;font:"+getComputedStyle(sel).font;m.textContent=sel.options[sel.selectedIndex].text;document.body.appendChild(m);$("pick").style.setProperty("--cx",(m.offsetWidth+10)+"px");m.remove()}
-sel.value=st.prod;chev();sel.onchange=()=>{chev();st.prod=sel.value;st.view=null;prices();controls();draw()};
+function setProd(k){sel.value=st.prod=k;chev();st.view=null;prices();controls();draw()}
+sel.value=st.prod;chev();sel.onchange=()=>setProd(sel.value);
 
 async function load(){
   const r=await (await fetch("/api/data?range="+st.range)).json();

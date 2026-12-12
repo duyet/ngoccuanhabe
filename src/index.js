@@ -1,3 +1,4 @@
+import { DurableObject } from "cloudflare:workers";
 import { parseGoldTable } from "./parse.js";
 import page from "./page.html";
 
@@ -45,10 +46,42 @@ async function crawl(env) {
   return { ok: true, visible: true, changed };
 }
 
-async function api(env, url) {
+const MIN = 60e3;
+// The shop updates prices during the day (ICT): poll every 10 min 06:00–21:00, hourly otherwise.
+const nextDelay = (now = Date.now()) => {
+  const h = (new Date(now).getUTCHours() + 7) % 24;
+  return h >= 6 && h < 21 ? 10 * MIN : 60 * MIN;
+};
+
+// One instance owns all crawling: a self-rearming alarm replaces cron triggers (the account is at
+// the Free cron limit), and running in a single actor means two crawls never overlap.
+export class Crawler extends DurableObject {
+  async alarm() {
+    await this.ctx.storage.setAlarm(Date.now() + nextDelay());
+    try {
+      await crawl(this.env);
+    } catch (e) {
+      console.error("crawl failed", e);
+    }
+  }
+  async ensureAlarm() {
+    if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + 5000);
+  }
+  async crawlNow() {
+    await this.ensureAlarm();
+    const s = await this.env.DB.prepare("SELECT checked_at FROM status WHERE id=1").first();
+    if (s && Date.now() - Date.parse(s.checked_at) < 5 * MIN) return { skipped: "checked recently" };
+    return crawl(this.env);
+  }
+}
+const crawler = (env) => env.CRAWLER.get(env.CRAWLER.idFromName("main"));
+
+async function api(env, url, ctx) {
   const r = url.searchParams.get("range") || "7";
   const days = r === "all" ? null : Math.min(Math.max(parseInt(r, 10) || 7, 1), 3650);
   const status = await env.DB.prepare("SELECT * FROM status WHERE id=1").first();
+  // Self-heal: if the alarm chain ever stops, the next page view re-arms it.
+  if (!status || Date.now() - Date.parse(status.checked_at) > 2 * 60 * MIN) ctx.waitUntil(crawler(env).ensureAlarm());
   const lastRow = await env.DB.prepare("SELECT site_at FROM readings ORDER BY id DESC LIMIT 1").first();
   let rows;
   if (days === null) {
@@ -71,18 +104,13 @@ async function api(env, url) {
 }
 
 export default {
-  async scheduled(_event, env, ctx) {
-    ctx.waitUntil(crawl(env));
-  },
-  async fetch(req, env) {
+  async fetch(req, env, ctx) {
     const url = new URL(req.url);
-    if (url.pathname === "/api/data") return api(env, url);
+    if (url.pathname === "/api/data") return api(env, url, ctx);
     if (url.pathname === "/api/crawl") {
       if (req.method !== "POST") return new Response("POST only", { status: 405 });
-      // Triggered by GitHub Actions every 30 min. Throttled so it can't be used to hammer the shop's site.
-      const s = await env.DB.prepare("SELECT checked_at FROM status WHERE id=1").first();
-      if (s && Date.now() - Date.parse(s.checked_at) < 10 * 60 * 1000) return Response.json({ skipped: "checked recently" });
-      return Response.json(await crawl(env));
+      // Manual trigger and watchdog (GitHub Actions). Throttled inside the Crawler so it can't hammer the shop's site.
+      return Response.json(await crawler(env).crawlNow());
     }
     if (url.pathname === "/") return new Response(page, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60" } });
     return new Response("Not found", { status: 404 });

@@ -9,5 +9,7 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "ngoc-cua-gold", "database_id": "f0063040-d798-45d7-a59a-0d02fb8e9426", "migrations_dir": "migrations" }
   ],
+  "durable_objects": { "bindings": [{ "name": "CRAWLER", "class_name": "Crawler" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Crawler"] }],
   "observability": { "enabled": true }
 }
