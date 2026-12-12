@@ -1,5 +1,5 @@
 import { DurableObject } from "cloudflare:workers";
-import { parseGoldTable } from "./parse.js";
+import { parseGoldTable, readTable } from "./parse.js";
 import page from "./page.html";
 
 const SOURCE = "https://ngoccuanhabe.com/";
@@ -11,7 +11,7 @@ async function crawl(env) {
   try {
     res = await fetch(SOURCE, { headers: { "user-agent": "Mozilla/5.0 (compatible; ngoc-cua-gold-tracker)", "accept-language": "vi" } });
     if (!res.ok) throw new Error("HTTP " + res.status);
-    parsed = parseGoldTable(await res.text());
+    parsed = parseGoldTable(await readTable(res));
   } catch (e) {
     note = "Lỗi tải trang: " + e.message;
   }

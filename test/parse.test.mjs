@@ -1,4 +1,4 @@
-import { parseGoldTable } from "../src/parse.js";
+import { parseGoldTable, readTable } from "../src/parse.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
@@ -31,4 +31,12 @@ r = parseGoldTable(readFileSync(new URL("./fixture-ngoccuanhabe.html", import.me
 assert.equal(r.siteAt, "2026-12-12T13:44:00+07:00");
 assert.deepEqual(r.prices, { nt_buy: 11920000, nt_sell: 12250000, y980_buy: 11610000, y980_sell: 12040000,
   k18_buy: 7230000, k18_sell: 7660000, k10_buy: 4720000, k10_sell: 5130000 });
+// readTable stops at the table: a page with a huge tail parses the same as the table alone
+const real = readFileSync(new URL("./fixture-ngoccuanhabe.html", import.meta.url), "utf8");
+const page = "<html><body>" + "<p>x</p>".repeat(5000) + real + "<p>tail</p>".repeat(60000) + "</body></html>";
+const read = await readTable(new Response(page));
+assert.ok(read.length < 5000, "stopped early: " + read.length);
+assert.deepEqual(parseGoldTable(read), parseGoldTable(real));
+// no table on the page: reads the whole body
+assert.deepEqual(parseGoldTable(await readTable(new Response("<html>closed</html>"))), { visible: false });
 console.log("parse tests ok");

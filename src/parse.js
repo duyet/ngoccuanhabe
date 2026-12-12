@@ -72,3 +72,21 @@ export function parseGoldTable(html) {
   }
   return { visible: true, siteAt, prices };
 }
+
+// The table sits ~40 KB into a ~500 KB page: stop reading once it has arrived, so the Worker
+// neither decodes nor parses the rest. Falls back to the whole page when the table is absent.
+export async function readTable(res) {
+  const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+  let html = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return html;
+    html += value;
+    const i = html.indexOf("wrap-table-price");
+    const j = i < 0 ? -1 : html.indexOf("</table>", i);
+    if (j >= 0) {
+      reader.cancel();
+      return html.slice(html.lastIndexOf("<", i), j + "</table>".length);
+    }
+  }
+}
