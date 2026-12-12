@@ -35,7 +35,10 @@ const FIRECRAWL_REQUEST = {
 async function firecrawl(env) {
   const res = await fetch("https://api.firecrawl.dev/v2/scrape", {
     method: "POST",
-    headers: { authorization: "Bearer " + env.FIRECRAWL_API_KEY, "content-type": "application/json" },
+    headers: {
+      "content-type": "application/json",
+      ...(env.FIRECRAWL_API_KEY && { authorization: "Bearer " + env.FIRECRAWL_API_KEY }),
+    },
     body: JSON.stringify(FIRECRAWL_REQUEST),
   });
   const body = await res.json().catch(() => null);
@@ -43,30 +46,31 @@ async function firecrawl(env) {
   return parseFirecrawl(body.data?.json);
 }
 
-// Own parser first (free, ~7 ms CPU). Firecrawl only when that fails (site unreachable or markup
-// changed) or when forced with via=firecrawl. A hidden table is a valid answer, not a failure.
+// Firecrawl JSON extraction first; own parser (~7 ms CPU) when Firecrawl fails or returns no
+// usable table, or when forced with via=site. A hidden table is a valid answer, not a failure.
+// FIRECRAWL_API_KEY is optional: without it Firecrawl serves keyless requests at lower rate limits.
 async function extract(env, via) {
-  let err = null;
-  if (via !== "firecrawl") {
+  const errs = [];
+  if (via !== "site") {
     try {
-      const res = await fetch(SOURCE, { headers: { "user-agent": "Mozilla/5.0 (compatible; ngoc-cua-gold-tracker)", "accept-language": "vi" } });
-      if (!res.ok) throw new Error("HTTP " + res.status);
-      const parsed = parseGoldTable(await readTable(res));
-      if (!parsed.error) return { parsed, source: "site" };
-      err = "Không đọc được bảng giá: " + parsed.error;
+      const parsed = await firecrawl(env);
+      if (!parsed.error) return { parsed, source: "firecrawl" };
+      errs.push("Firecrawl: " + parsed.error);
     } catch (e) {
-      err = "Lỗi tải trang: " + e.message;
+      errs.push("Firecrawl: " + e.message);
     }
   }
-  if (!env.FIRECRAWL_API_KEY) return { note: err ?? "FIRECRAWL_API_KEY chưa cấu hình" };
+  if (errs.length) console.warn("firecrawl failed, using own parser:", errs[0]);
   try {
-    const parsed = await firecrawl(env);
-    if (!parsed.error) return { parsed, source: "firecrawl" };
-    err = [err, "Firecrawl: " + parsed.error].filter(Boolean).join("; ");
+    const res = await fetch(SOURCE, { headers: { "user-agent": "Mozilla/5.0 (compatible; ngoc-cua-gold-tracker)", "accept-language": "vi" } });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const parsed = parseGoldTable(await readTable(res));
+    if (!parsed.error) return { parsed, source: "site" };
+    errs.push("Không đọc được bảng giá: " + parsed.error);
   } catch (e) {
-    err = [err, "Firecrawl: " + e.message].filter(Boolean).join("; ");
+    errs.push("Lỗi tải trang: " + e.message);
   }
-  return { note: err };
+  return { note: errs.join("; ") };
 }
 
 async function crawl(env, via) {
