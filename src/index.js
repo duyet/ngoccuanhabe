@@ -153,8 +153,13 @@ async function api(env, url, ctx) {
     ).bind(since).all()).results;
   }
   const two = (await env.DB.prepare("SELECT * FROM readings ORDER BY datetime(site_at) DESC, id DESC LIMIT 2").all()).results;
+  // yesterday's close: the reading in effect at today's 00:00 ICT
+  const dayStart = new Date(Math.floor((Date.now() + 7 * 36e5) / 864e5) * 864e5 - 7 * 36e5).toISOString();
+  const yesterday = await env.DB.prepare(
+    "SELECT * FROM readings WHERE datetime(site_at) < datetime(?1) ORDER BY datetime(site_at) DESC, id DESC LIMIT 1"
+  ).bind(dayStart).first();
   return Response.json(
-    { latest: two[0] ?? null, previous: two[1] ?? null, status: status && { checked_at: status.checked_at, visible: !!status.visible, fail_count: status.fail_count, note: status.note },
+    { latest: two[0] ?? null, previous: two[1] ?? null, yesterday: yesterday ?? null, status: status && { checked_at: status.checked_at, visible: !!status.visible, fail_count: status.fail_count, note: status.note },
       last_update: status?.site_at ?? lastRow?.site_at ?? null, rows },
     { headers: { "cache-control": "public, max-age=60" } }
   );
