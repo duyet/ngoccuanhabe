@@ -5,4 +5,5 @@ Tracks the "Bảng Giá Vàng" table on ngoccuanhabe.com and serves a chart at h
 - `.github/workflows/crawl.yml` — watchdog that POSTs `/api/crawl` (crawls if the last check is over 5 min old, re-arms the alarm). `/api/data` also re-arms it when data is over 2 h stale.
 - `.github/workflows/deploy.yml` — deploys on push to `main`. Needs repo secret `CLOUDFLARE_API_TOKEN`: fill `.env.local` (see `.env.example`), then `gh secret set -f .env.local` (Workers Scripts:Edit, D1:Edit, Zone Workers Routes/DNS:Edit for duyet.net).
 - Extraction: Firecrawl JSON extraction (`maxAge: 0`) first; the own parser is the fallback when Firecrawl fails. Force the own parser with `POST /api/crawl?via=site`. Firecrawl works without a key at lower rate limits; set the `FIRECRAWL_API_KEY` Worker secret for higher ones. Readings are stored only when a price changes.
+- Share image: `/og.png` (1200×630) is a Browser Run screenshot of `/og`, re-rendered by the crawler on each price change and every 3 h, stored in the Durable Object. `/` carries the `og:*` tags.
 - D1 schema: `migrations/0001_init.sql` (already applied). Tests: `node test/parse.test.mjs`

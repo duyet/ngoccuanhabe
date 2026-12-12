@@ -2,6 +2,7 @@
   "name": "ngoc-cua-gold",
   "main": "src/index.js",
   "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
   "account_id": "23050adb6c92e313643a29e1ba64c88a",
   "routes": [
     { "pattern": "ngoccuanhabe.duyet.net", "custom_domain": true, "zone_id": "a200c02249dc94896ab6c96aaebb7f08" }
@@ -9,6 +10,7 @@
   "d1_databases": [
     { "binding": "DB", "database_name": "ngoc-cua-gold", "database_id": "f0063040-d798-45d7-a59a-0d02fb8e9426", "migrations_dir": "migrations" }
   ],
+  "browser": { "binding": "BROWSER" },
   "durable_objects": { "bindings": [{ "name": "CRAWLER", "class_name": "Crawler" }] },
   "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Crawler"] }],
   "observability": { "enabled": true }

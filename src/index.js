@@ -1,4 +1,6 @@
 import { DurableObject } from "cloudflare:workers";
+import puppeteer from "@cloudflare/puppeteer";
+import { ogHtml } from "./og.js";
 import { parseFirecrawl, parseGoldTable, readTable } from "./parse.js";
 import page from "./page.html";
 
@@ -119,11 +121,33 @@ const nextDelay = (now = Date.now()) => {
 export class Crawler extends DurableObject {
   async alarm() {
     await this.ctx.storage.setAlarm(Date.now() + nextDelay());
+    let changed = false;
     try {
-      await crawl(this.env);
+      changed = !!(await crawl(this.env)).changed;
     } catch (e) {
       console.error("crawl failed", e);
     }
+    // Re-render the share image on a price change, and every 3 h so the 7-day window keeps sliding.
+    const ogAt = (await this.ctx.storage.get("og_at")) ?? 0;
+    if (changed || Date.now() - ogAt > 3 * 60 * MIN) await this.renderOg().catch((e) => console.error("og render failed", e));
+  }
+  async renderOg() {
+    const html = await ogPage(this.env);
+    if (!html) return null;
+    const browser = await puppeteer.launch(this.env.BROWSER);
+    try {
+      const page = await browser.newPage();
+      await page.setViewport({ width: 1200, height: 630 });
+      await page.setContent(html, { waitUntil: "networkidle0" });
+      const png = await page.screenshot({ type: "png" });
+      await this.ctx.storage.put({ og: png, og_at: Date.now() });
+      return png;
+    } finally {
+      await browser.close();
+    }
+  }
+  async ogImage() {
+    return (await this.ctx.storage.get("og")) ?? (await this.renderOg());
   }
   async ensureAlarm() {
     if ((await this.ctx.storage.getAlarm()) === null) await this.ctx.storage.setAlarm(Date.now() + 5000);
@@ -137,12 +161,8 @@ export class Crawler extends DurableObject {
 }
 const crawler = (env) => env.CRAWLER.get(env.CRAWLER.idFromName("main"));
 
-async function api(env, url, ctx) {
-  const r = url.searchParams.get("range") || "7";
-  const days = r === "all" ? null : Math.min(Math.max(parseInt(r, 10) || 7, 1), 3650);
+async function readData(env, days) {
   const status = await env.DB.prepare("SELECT * FROM status WHERE id=1").first();
-  // Self-heal: if the alarm chain ever stops, the next page view re-arms it.
-  if (!status || Date.now() - Date.parse(status.checked_at) > 2 * 60 * MIN) ctx.waitUntil(crawler(env).ensureAlarm());
   const lastRow = await env.DB.prepare("SELECT site_at FROM readings ORDER BY id DESC LIMIT 1").first();
   let rows;
   if (days === null) {
@@ -162,11 +182,45 @@ async function api(env, url, ctx) {
   const yesterday = await env.DB.prepare(
     "SELECT * FROM readings WHERE datetime(site_at) < datetime(?1) ORDER BY datetime(site_at) DESC, id DESC LIMIT 1"
   ).bind(dayStart).first();
+  return { status, rows, latest: two[0] ?? null, previous: two[1] ?? null, yesterday: yesterday ?? null,
+    last_update: status?.site_at ?? lastRow?.site_at ?? null };
+}
+
+async function ogPage(env) {
+  const d = await readData(env, 7);
+  return d.latest && ogHtml({ latest: d.latest, yesterday: d.yesterday, rows: d.rows, updated: d.last_update });
+}
+
+async function api(env, url, ctx) {
+  const r = url.searchParams.get("range") || "7";
+  const days = r === "all" ? null : Math.min(Math.max(parseInt(r, 10) || 7, 1), 3650);
+  const { status, ...d } = await readData(env, days);
+  // Self-heal: if the alarm chain ever stops, the next page view re-arms it.
+  if (!status || Date.now() - Date.parse(status.checked_at) > 2 * 60 * MIN) ctx.waitUntil(crawler(env).ensureAlarm());
   return Response.json(
-    { latest: two[0] ?? null, previous: two[1] ?? null, yesterday: yesterday ?? null, status: status && { checked_at: status.checked_at, visible: !!status.visible, fail_count: status.fail_count, note: status.note },
-      last_update: status?.site_at ?? lastRow?.site_at ?? null, rows },
+    { latest: d.latest, previous: d.previous, yesterday: d.yesterday, status: status && { checked_at: status.checked_at, visible: !!status.visible, fail_count: status.fail_count, note: status.note },
+      last_update: d.last_update, rows: d.rows },
     { headers: { "cache-control": "public, max-age=60" } }
   );
+}
+
+const dots = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+const esc = (s) => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+
+// Share tags; the version query busts social caches when the price or the day changes.
+async function withMeta(env, url) {
+  const r = await env.DB.prepare("SELECT id, nt_buy, nt_sell FROM readings ORDER BY id DESC LIMIT 1").first();
+  if (!r) return page;
+  const day = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10);
+  const img = `${url.origin}/og.png?v=${r.id}-${day}`;
+  const title = "Giá vàng Ngọc Của Nhà Bè";
+  const desc = `Nhẫn Trơn 9999 · Bán ra ${dots(r.nt_sell)}đ · Mua vào ${dots(r.nt_buy)}đ/chỉ`;
+  const tags = [
+    ["property", "og:type", "website"], ["property", "og:url", url.origin + "/"], ["property", "og:title", title],
+    ["property", "og:description", desc], ["property", "og:image", img], ["property", "og:image:width", "1200"],
+    ["property", "og:image:height", "630"], ["name", "twitter:card", "summary_large_image"], ["name", "description", desc],
+  ].map(([k, n, v]) => `<meta ${k}="${n}" content="${esc(v)}">`).join("\n");
+  return page.replace("</title>", "</title>\n" + tags);
 }
 
 export default {
@@ -178,7 +232,15 @@ export default {
       // Manual trigger and watchdog (GitHub Actions). Throttled inside the Crawler so it can't hammer the shop's site.
       return Response.json(await crawler(env).crawlNow(url.searchParams.get("via")));
     }
-    if (url.pathname === "/") return new Response(page, { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60" } });
+    if (url.pathname === "/og") {
+      const html = await ogPage(env);
+      return html ? new Response(html, { headers: { "content-type": "text/html; charset=utf-8" } }) : new Response("No data", { status: 404 });
+    }
+    if (url.pathname === "/og.png") {
+      const png = await crawler(env).ogImage();
+      return png ? new Response(png, { headers: { "content-type": "image/png", "cache-control": "public, max-age=900" } }) : new Response("No data", { status: 404 });
+    }
+    if (url.pathname === "/") return new Response(await withMeta(env, url), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60" } });
     return new Response("Not found", { status: 404 });
   },
 };
