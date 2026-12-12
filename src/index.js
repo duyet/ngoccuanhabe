@@ -98,7 +98,7 @@ async function api(env, url, ctx) {
   const two = (await env.DB.prepare("SELECT * FROM readings ORDER BY datetime(site_at) DESC, id DESC LIMIT 2").all()).results;
   return Response.json(
     { latest: two[0] ?? null, previous: two[1] ?? null, status: status && { checked_at: status.checked_at, visible: !!status.visible, fail_count: status.fail_count, note: status.note },
-      last_update: lastRow?.site_at ?? null, rows },
+      last_update: status?.site_at ?? lastRow?.site_at ?? null, rows },
     { headers: { "cache-control": "public, max-age=60" } }
   );
 }

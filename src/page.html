@@ -79,7 +79,7 @@ tbody tr.on td:first-child{font-weight:600}
 const PRODUCTS=[["nt","Nhẫn Trơn 9999"],["y980","Vàng Y 980"],["k18","Vàng Tây 18K","QP 610"],["k10","Vàng Trắng 10K"]];
 const RANGES=[["1","1 ngày"],["7","7 ngày"],["30","30 ngày"],["all","Tất cả"]];
 const LINES=[["sell","Bán ra","--sell"],["buy","Mua vào","--buy"]];
-const st={prod:"nt",range:"7",on:{sell:true,buy:true},rows:[],latest:null,prev:null,view:null,hover:null,sel:null};
+const st={prod:"nt",range:"7",on:{sell:true,buy:true},rows:[],latest:null,prev:null,updated:null,view:null,hover:null,sel:null};
 const $=id=>document.getElementById(id);
 const TZ="Asia/Ho_Chi_Minh";
 const fmtDT=t=>new Intl.DateTimeFormat("vi-VN",{timeZone:TZ,hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit",year:"numeric",hour12:false}).format(t);
@@ -100,7 +100,8 @@ function prices(){
 }
 function table(){
   const L=st.latest;
-  $("tat").textContent=L?"Cập nhật "+fmtDay(Date.parse(L.site_at))+" / "+fmtT(Date.parse(L.site_at)):"";
+  const u=st.updated&&Date.parse(st.updated);
+  $("tat").textContent=u?"Cập nhật "+fmtDay(u)+" / "+fmtT(u):"";
   $("tb").innerHTML="";
   for(const [k,n,q] of PRODUCTS){const tr=document.createElement("tr");tr.className=k===st.prod?"on":"";
     tr.innerHTML=`<td>${n}${q?` <small>(${q})</small>`:""}</td><td class="b">${L?fmtP(L[k+"_buy"])+"đ":"—"}</td><td class="s">${L?fmtP(L[k+"_sell"])+"đ":"—"}</td>`;
@@ -121,7 +122,7 @@ sel.value=st.prod;chev();sel.onchange=()=>setProd(sel.value);
 
 async function load(){
   const r=await (await fetch("/api/data?range="+st.range)).json();
-  st.rows=r.rows.map(x=>({...x,t:Date.parse(x.site_at)}));st.latest=r.latest;st.prev=r.previous;
+  st.rows=r.rows.map(x=>({...x,t:Date.parse(x.site_at)}));st.latest=r.latest;st.prev=r.previous;st.updated=r.last_update;
   const s=r.status;
   $("last").textContent=r.last_update?fmtDT(Date.parse(r.last_update)):"— chưa có dữ liệu";
   let sub=s?"Kiểm tra lúc "+fmtDT(Date.parse(s.checked_at)):"Đang chờ lần thu thập đầu tiên";
