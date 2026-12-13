@@ -81,9 +81,14 @@ tbody tr.on td:first-child{font-weight:600}
 .ptbl td.n{font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;white-space:normal;color:var(--mute);text-align:left;min-width:120px}
 .ptbl td:first-child small{display:block}
 .ptbl td:first-child{min-width:118px}
-.ptbl .nm{display:none;font-style:italic;margin-top:3px}
-@media(max-width:520px){.ptbl th:last-child,.ptbl td.n{display:none}.ptbl .nm{display:block}
-  .ptbl th:nth-child(3),.ptbl td:nth-child(3){border-radius:0 10px 10px 0}.ptbl td:nth-child(2) small.dd{white-space:normal}}
+.ptbl .vn{margin-top:8px}.ptbl td.pv small.dd{white-space:normal}
+.ptbl td.q{font:15px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.ptbl td:first-child small.nm{display:none;font-style:italic;margin-top:3px}
+@media(min-width:521px){.ptbl td:first-child small:not(.nm){white-space:nowrap}}
+@media(max-width:520px){.ptbl th:last-child,.ptbl td.n{display:none}.ptbl td:first-child small.nm{display:block}
+  .ptbl th:nth-child(3),.ptbl td:nth-child(3){border-radius:0 10px 10px 0}
+  .ptbl th,.ptbl td{padding:10px 5px}.ptbl th:first-child,.ptbl td:first-child{padding-left:10px;min-width:0}
+  .ptbl td{font-size:14px}.ptbl td.q{font-size:13px;white-space:normal}.ptbl small.dd{white-space:normal;font-size:11px}.ptbl td:nth-child(2) small.dd{white-space:normal}}
 .tblx{overflow-x:auto;margin:0 -4px;padding:0 4px}
 .code{margin-top:34px;padding-top:22px;border-top:1px solid var(--line)}
 .code label{display:block;font-size:12px;color:var(--mute);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
@@ -119,7 +124,7 @@ tbody tr.on td:first-child{font-weight:600}
     </div>
     <div class="chart"><canvas id="mc"></canvas><div id="mtip" class="tipx"></div></div>
     <div class="hint" id="mnote"></div>
-    <div class="tblx"><table class="ptbl"><thead><tr><th>Ngày mua</th><th>Giá mua<small>VNĐ/chỉ</small></th><th>Giá hiện tại<small>Mua vào, VNĐ/chỉ</small></th><th>Ghi chú</th></tr></thead><tbody id="ptb"></tbody></table></div>
+    <div class="tblx"><table class="ptbl"><thead><tr><th>Ngày mua</th><th>Số lượng</th><th>Giá mua / hiện tại<small>VNĐ, hiện tại theo giá Mua vào</small></th><th>Ghi chú</th></tr></thead><tbody id="ptb"></tbody></table></div>
   </section>
   <section class="code">
     <label for="code">Xem vàng đã mua</label>
@@ -277,9 +282,12 @@ function renderPf(){
   $("pmp").textContent=h.margin!=null&&h.total_cost?(h.margin>=0?"+":"")+(h.margin/h.total_cost*100).toFixed(2).replace(".",",")+"%":"";
   $("ptb").innerHTML=h.purchases.length?h.purchases.map(p=>{
     const w=(p.qty>1?p.qty+" × ":"")+fmtW(p.weight_phan);
-    const fee=p.fee?`<small class="dd">+ phí gia công ${fmtP(p.fee*p.qty)}đ</small>`:"";
-    const now=p.price_now!=null?fmtP(p.price_now)+"đ"+`<small class="dd">${signed(p.value_now-p.cost)}</small>`:"—";
-    return `<tr><td>${fmtBought(p.bought_at)}<small>${KIND[p.kind]} · ${w}</small>${p.note?`<small class="nm">${esc(p.note)}</small>`:""}</td><td class="s">${fmtP(p.price)}đ${fee}</td><td class="b">${now}</td><td class="n">${esc(p.note||"")}</td></tr>`;
+    // first line: what was paid for this weight; second: what the shop pays now, green/red vs cost incl. phí gia công
+    const gold=Math.round(p.qty*p.price*p.weight_phan/10);
+    const fee=p.fee?` + công ${fmtP(p.fee*p.qty)}đ`:"";
+    const diff=p.price_now!=null?p.value_now-p.cost:null;
+    const now=diff!=null?`<div class="vn ${diff>0?"up":diff<0?"down":""}">${fmtP(p.value_now)}đ</div><small class="dd">${fmtP(p.price_now)}đ/chỉ · ${signed(diff)}</small>`:"";
+    return `<tr><td>${fmtBought(p.bought_at)}<small>${KIND[p.kind]}</small>${p.note?`<small class="nm">${esc(p.note)}</small>`:""}</td><td class="q">${w}</td><td class="pv">${fmtP(gold)}đ<small class="dd">${fmtP(p.price)}đ/chỉ${fee}</small>${now}</td><td class="n">${esc(p.note||"")}</td></tr>`;
   }).join(""):`<tr><td colspan="4" class="n">Chưa có giao dịch nào.</td></tr>`;
   const first=h.purchases.length&&bday(h.purchases[0].bought_at);
   $("mnote").textContent=h.series.length&&h.series[0][0]>first?"Lịch sử giá bắt đầu từ "+fmtDay(h.series[0][0])+", trước đó chưa có dữ liệu.":"";
