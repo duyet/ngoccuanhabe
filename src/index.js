@@ -2,6 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import puppeteer from "@cloudflare/puppeteer";
 import { ogHtml } from "./og.js";
 import { dayStart, holding } from "./portfolio.js";
+import { nextAt } from "./schedule.js";
 import { parseFirecrawl, parseGoldTable, readTable } from "./parse.js";
 import page from "./page.html";
 
@@ -111,17 +112,12 @@ async function crawl(env, via) {
 }
 
 const MIN = 60e3;
-// The shop updates prices during the day (ICT): poll every 10 min 06:00–21:00, hourly otherwise.
-const nextDelay = (now = Date.now()) => {
-  const h = (new Date(now).getUTCHours() + 7) % 24;
-  return h >= 6 && h < 21 ? 10 * MIN : 60 * MIN;
-};
 
 // One instance owns all crawling: a self-rearming alarm replaces cron triggers (the account is at
 // the Free cron limit), and running in a single actor means two crawls never overlap.
 export class Crawler extends DurableObject {
   async alarm() {
-    await this.ctx.storage.setAlarm(Date.now() + nextDelay());
+    await this.ctx.storage.setAlarm(nextAt());
     let changed = false;
     try {
       changed = !!(await crawl(this.env)).changed;
@@ -156,7 +152,7 @@ export class Crawler extends DurableObject {
   async crawlNow(via) {
     await this.ensureAlarm();
     const s = await this.env.DB.prepare("SELECT checked_at FROM status WHERE id=1").first();
-    if (s && Date.now() - Date.parse(s.checked_at) < 5 * MIN) return { skipped: "checked recently" };
+    if (s && Date.now() < nextAt(Date.parse(s.checked_at))) return { skipped: "checked recently" };
     return crawl(this.env, via);
   }
 }
