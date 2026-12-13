@@ -58,7 +58,7 @@ async function extract(env, via) {
   if (via !== "site") {
     try {
       const parsed = await firecrawl(env);
-      if (!parsed.error) return { parsed, source: "firecrawl" };
+      if (!parsed.error) return { parsed, source: "firecrawl", note: null };
       errs.push("Firecrawl: " + parsed.error);
     } catch (e) {
       errs.push("Firecrawl: " + e.message);
