@@ -4,16 +4,26 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#faf9f5">
+<script>
+// theme: light unless the visitor picked dark with the header switch; set before first paint
+(()=>{const root=document.documentElement;
+  const apply=()=>{const t=localStorage.getItem("theme")==="dark"?"dark":"light";root.dataset.theme=t;
+    document.querySelector('meta[name=theme-color]')?.setAttribute("content",t==="dark"?"#1f1e1d":"#faf9f5")};
+  apply();addEventListener("DOMContentLoaded",apply);
+  window.toggleTheme=()=>{localStorage.setItem("theme",root.dataset.theme==="dark"?"light":"dark");apply();dispatchEvent(new Event("themechange"))}})();
+</script>
 <meta name="referrer" content="no-referrer">
 <title>Giá vàng Ngọc Của Nhà Bè</title>
 <style>
 :root{--bg:#faf9f5;--ink:#141413;--mute:#87867f;--line:#e8e6dc;--sell:#c15f3c;--buy:#5b8bb8;--up:#5e7a43;--down:#b8452e;--tint:#f3e3d2;--zebra:#f3f0e8;--serif:ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,"Times New Roman",serif}
-@media(prefers-color-scheme:dark){:root{--bg:#1f1e1d;--ink:#f0eee6;--mute:#9a988f;--line:#3a3936;--sell:#e08a6b;--buy:#8fb4d8;--up:#9cba7f;--down:#ef8b76;--tint:#3a312b;--zebra:#272624}}
+:root{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark;--bg:#1f1e1d;--ink:#f0eee6;--mute:#9a988f;--line:#3a3936;--sell:#e08a6b;--buy:#8fb4d8;--up:#9cba7f;--down:#ef8b76;--tint:#3a312b;--zebra:#272624}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
 .wrap{max-width:640px;margin:0 auto;padding:max(20px,env(safe-area-inset-top)) 20px 40px}
 .head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;color:var(--mute);font-size:12px;letter-spacing:.02em}
 .head b{font-weight:500;color:var(--ink)}
+#theme{min-height:0;padding:0 0 0 12px;font-size:14px;line-height:1;vertical-align:baseline}
 #banner.warn #sub{color:var(--down)}
 .pick{position:relative;margin:28px 0 22px}
 select{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--ink);font:500 clamp(24px,7vw,32px)/1.2 var(--serif);padding:2px 30px 2px 0;margin:0;cursor:pointer;max-width:100%;outline-offset:4px}
@@ -59,7 +69,7 @@ tbody tr{cursor:pointer}
 tbody tr:nth-child(even) td{background:var(--zebra)}
 tbody tr.on td:first-child{font-weight:600}
 @media(max-width:420px){th,td{padding:10px 8px}td{font-size:15px}td:first-child{font-size:14px}}
-#pf{margin:28px 0 8px;padding-bottom:26px;border-bottom:1px solid var(--line)}
+#pf{margin-top:34px;padding-top:26px;border-top:1px solid var(--line)}
 #pf h2{font:500 clamp(24px,7vw,32px)/1.2 var(--serif);margin:0 0 4px}
 .tabs{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px}
 .tabs button.on{color:var(--ink);border-bottom-color:var(--ink)}
@@ -84,19 +94,7 @@ tbody tr.on td:first-child{font-weight:600}
 </head>
 <body>
 <div class="wrap">
-  <div class="head" id="banner"><span>Ngọc Của Nhà Bè · VNĐ/chỉ</span><span>Cập nhật <b id="last">…</b></span></div>
-  <section id="pf" hidden>
-    <div class="tabs" id="tabs"></div>
-    <h2 id="pname"></h2>
-    <div class="stats">
-      <div class="pr"><div class="l">Tổng vốn (gồm phí gia công)</div><div class="p" id="pcost">—</div></div>
-      <div class="pr"><div class="l">Giá trị nếu bán ngay</div><div class="p" id="pval">—</div><div class="d">theo giá Mua vào của tiệm</div></div>
-      <div class="pr"><div class="l">Lãi / lỗ</div><div class="p" id="pm">—</div><div class="d" id="pmp"></div></div>
-    </div>
-    <div class="chart"><canvas id="mc"></canvas><div id="mtip" class="tipx"></div></div>
-    <div class="hint" id="mnote"></div>
-    <div class="tblx"><table class="ptbl"><thead><tr><th>Ngày mua</th><th>Giá mua<small>VNĐ/chỉ</small></th><th>Giá hiện tại<small>Mua vào, VNĐ/chỉ</small></th><th>Ghi chú</th></tr></thead><tbody id="ptb"></tbody></table></div>
-  </section>
+  <div class="head" id="banner"><span>Ngọc Của Nhà Bè · VNĐ/chỉ</span><span>Cập nhật <b id="last">…</b><button id="theme" onclick="toggleTheme()"></button></span></div>
   <div class="pick" id="pick"><select id="prod" aria-label="Loại vàng"></select></div>
   <div class="prices">
     <div class="pr s"><div class="l">Bán ra</div><div class="p" id="ps">—</div><div class="d" id="ds"></div></div>
@@ -111,6 +109,18 @@ tbody tr.on td:first-child{font-weight:600}
     <div class="tnote">▲▼ so với giá cuối ngày hôm qua</div>
   </section>
   <div class="hint" id="sub"></div>
+  <section id="pf" hidden>
+    <div class="tabs" id="tabs"></div>
+    <h2 id="pname"></h2>
+    <div class="stats">
+      <div class="pr"><div class="l">Tổng vốn (gồm phí gia công)</div><div class="p" id="pcost">—</div></div>
+      <div class="pr"><div class="l">Giá trị nếu bán ngay</div><div class="p" id="pval">—</div><div class="d">theo giá Mua vào của tiệm</div></div>
+      <div class="pr"><div class="l">Lãi / lỗ</div><div class="p" id="pm">—</div><div class="d" id="pmp"></div></div>
+    </div>
+    <div class="chart"><canvas id="mc"></canvas><div id="mtip" class="tipx"></div></div>
+    <div class="hint" id="mnote"></div>
+    <div class="tblx"><table class="ptbl"><thead><tr><th>Ngày mua</th><th>Giá mua<small>VNĐ/chỉ</small></th><th>Giá hiện tại<small>Mua vào, VNĐ/chỉ</small></th><th>Ghi chú</th></tr></thead><tbody id="ptb"></tbody></table></div>
+  </section>
   <section class="code">
     <label for="code">Xem vàng đã mua</label>
     <form id="codef"><input id="code" placeholder="Nhập mã (nhiều mã cách nhau bằng dấu phẩy)" autocomplete="off" autocapitalize="none" spellcheck="false"><button>Xem</button></form>
@@ -315,6 +325,8 @@ $("codef").onsubmit=e=>{e.preventDefault();const v=$("code").value.split(",").ma
   const u=new URL(location.href);if(v)u.searchParams.set("code",v);else u.searchParams.delete("code");
   history.replaceState(null,"",u.pathname+u.search);pf.tab=0;loadHoldings().then(()=>{if(!$("pf").hidden)$("pf").scrollIntoView({behavior:"smooth"})})};
 addEventListener("resize",()=>{draw();drawMargin()});
+const themeBtn=()=>{const d=document.documentElement.dataset.theme==="dark";$("theme").textContent=d?"☀":"☾";$("theme").setAttribute("aria-label",d?"Chế độ sáng":"Chế độ tối");$("theme").title=$("theme").getAttribute("aria-label")};
+themeBtn();addEventListener("themechange",()=>{themeBtn();draw();drawMargin()});
 load();loadHoldings();setInterval(()=>{load();loadHoldings()},5*60*1000);
 </script>
 </body>
