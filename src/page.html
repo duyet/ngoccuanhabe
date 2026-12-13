@@ -49,6 +49,7 @@ button:hover{color:var(--ink)}
 canvas{width:100%;height:clamp(230px,56vw,320px);display:block;touch-action:pan-y;cursor:crosshair}
 #tip,.tipx{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.5;display:none;white-space:nowrap;z-index:2}
 .hint{color:var(--mute);font-size:12px;margin-top:14px}
+.hint a{color:inherit;text-underline-offset:2px}
 .tbl{margin-top:34px}
 .tbl .th{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
 .tbl h2{font:500 22px/1.2 var(--serif);margin:0}
@@ -73,7 +74,10 @@ tbody tr.on td:first-child{font-weight:600}
 @media(max-width:420px){th,td{padding:10px 8px}td{font-size:15px}td:first-child{font-size:14px}}
 #pf{margin-top:34px;padding-top:26px;border-top:1px solid var(--line)}
 #pf h2{font:500 clamp(24px,7vw,32px)/1.2 var(--serif);margin:0 0 4px}
-.tabs{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px}
+.pfh{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.priv{font-style:italic;font-size:13px;color:var(--mute);white-space:nowrap}
+.tabs{display:flex;gap:16px;flex-wrap:wrap}
+.tabs:not(:empty){margin-bottom:10px}
 .tabs button.on{color:var(--ink);border-bottom-color:var(--ink)}
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:18px 0}
 .stats .p{font-size:clamp(18px,5.4vw,26px)}
@@ -124,8 +128,7 @@ tbody tr.on td:first-child{font-weight:600}
   </section>
   <div class="hint" id="sub"></div>
   <section id="pf" hidden>
-    <div class="tabs" id="tabs"></div>
-    <h2 id="pname"></h2>
+    <div class="pfh"><div><div class="tabs" id="tabs"></div><h2 id="pname"></h2></div><span class="priv">private</span></div>
     <div class="stats">
       <div class="pr"><div class="l">Tổng vốn (gồm phí gia công)</div><div class="p" id="pcost">—</div></div>
       <div class="pr"><div class="l">Giá trị nếu bán ngay</div><div class="p" id="pval">—</div><div class="d">theo giá Mua vào của tiệm</div></div>
@@ -197,8 +200,11 @@ async function load(){
   let sub=s?"Kiểm tra lúc "+fmtDT(Date.parse(s.checked_at)):"Đang chờ lần thu thập đầu tiên";
   if(s&&!s.visible)sub+=" · bảng giá đang ẩn (ngoài giờ), hiện giá gần nhất";
   else if(s&&s.fail_count>0)sub+=" · "+(s.note||"lần đọc gần nhất lỗi");
-  if(s&&s.source)sub+=" · nguồn: "+(s.source==="firecrawl"?"Firecrawl":"trang tiệm"+(s.note&&s.visible?" (Firecrawl lỗi)":""));
-  $("sub").textContent=sub;$("banner").classList.toggle("warn",!!s&&s.fail_count>0);if(document.fonts)document.fonts.ready.then(chev);
+  $("sub").textContent=sub;
+  if(s&&s.source){$("sub").append(" · nguồn: ");
+    if(s.source==="firecrawl")$("sub").append("Firecrawl");
+    else{const a=document.createElement("a");a.href="https://ngoccuanhabe.com/";a.target="_blank";a.rel="noopener";a.textContent="ngoccuanhabe.com";
+      $("sub").append(a,s.note&&s.visible?" (Firecrawl lỗi)":"")}}$("banner").classList.toggle("warn",!!s&&s.fail_count>0);if(document.fonts)document.fonts.ready.then(chev);
   prices();controls();draw();
 }
 function domainX(){
