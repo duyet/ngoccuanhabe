@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#faf9f5">
+<meta name="referrer" content="no-referrer">
 <title>Giá vàng Ngọc Của Nhà Bè</title>
 <style>
 :root{--bg:#faf9f5;--ink:#141413;--mute:#87867f;--line:#e8e6dc;--sell:#c15f3c;--buy:#5b8bb8;--up:#5e7a43;--down:#b8452e;--tint:#f3e3d2;--zebra:#f3f0e8;--serif:ui-serif,"Iowan Old Style","Palatino Linotype",Georgia,"Times New Roman",serif}
@@ -35,7 +36,7 @@ button:hover{color:var(--ink)}
 .lg .off{opacity:.4}
 .chart{position:relative;margin:0 -6px}
 canvas{width:100%;height:clamp(230px,56vw,320px);display:block;touch-action:pan-y;cursor:crosshair}
-#tip{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.5;display:none;white-space:nowrap;z-index:2}
+#tip,.tipx{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.5;display:none;white-space:nowrap;z-index:2}
 .hint{color:var(--mute);font-size:12px;margin-top:14px}
 .tbl{margin-top:34px}
 .tbl .th{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:12px}
@@ -58,11 +59,44 @@ tbody tr{cursor:pointer}
 tbody tr:nth-child(even) td{background:var(--zebra)}
 tbody tr.on td:first-child{font-weight:600}
 @media(max-width:420px){th,td{padding:10px 8px}td{font-size:15px}td:first-child{font-size:14px}}
+#pf{margin:28px 0 8px;padding-bottom:26px;border-bottom:1px solid var(--line)}
+#pf h2{font:500 clamp(24px,7vw,32px)/1.2 var(--serif);margin:0 0 4px}
+.tabs{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:10px}
+.tabs button.on{color:var(--ink);border-bottom-color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:18px 0}
+.stats .p{font-size:clamp(18px,5.4vw,26px)}
+.stats .l{text-transform:none;letter-spacing:0}
+@media(max-width:520px){.stats{grid-template-columns:1fr 1fr}.stats .pr:last-child{grid-column:1/-1}}
+#mc{height:clamp(180px,44vw,240px)}
+.ptbl td.n{font:13px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;white-space:normal;color:var(--mute);text-align:left;min-width:120px}
+.ptbl td:first-child small{display:block}
+.ptbl td:first-child{min-width:118px}
+.ptbl .nm{display:none;font-style:italic;margin-top:3px}
+@media(max-width:520px){.ptbl th:last-child,.ptbl td.n{display:none}.ptbl .nm{display:block}
+  .ptbl th:nth-child(3),.ptbl td:nth-child(3){border-radius:0 10px 10px 0}.ptbl td:nth-child(2) small.dd{white-space:normal}}
+.tblx{overflow-x:auto;margin:0 -4px;padding:0 4px}
+.code{margin-top:34px;padding-top:22px;border-top:1px solid var(--line)}
+.code label{display:block;font-size:12px;color:var(--mute);letter-spacing:.06em;text-transform:uppercase;margin-bottom:8px}
+.code form{display:flex;gap:10px}
+.code input{flex:1;min-width:0;font:inherit;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:10px;padding:9px 12px}
+.code button{border:1px solid var(--line);border-radius:10px;padding:8px 16px;color:var(--ink)}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="head" id="banner"><span>Ngọc Của Nhà Bè · VNĐ/chỉ</span><span>Cập nhật <b id="last">…</b></span></div>
+  <section id="pf" hidden>
+    <div class="tabs" id="tabs"></div>
+    <h2 id="pname"></h2>
+    <div class="stats">
+      <div class="pr"><div class="l">Tổng vốn (gồm phí gia công)</div><div class="p" id="pcost">—</div></div>
+      <div class="pr"><div class="l">Giá trị nếu bán ngay</div><div class="p" id="pval">—</div><div class="d">theo giá Mua vào của tiệm</div></div>
+      <div class="pr"><div class="l">Lãi / lỗ</div><div class="p" id="pm">—</div><div class="d" id="pmp"></div></div>
+    </div>
+    <div class="chart"><canvas id="mc"></canvas><div id="mtip" class="tipx"></div></div>
+    <div class="hint" id="mnote"></div>
+    <div class="tblx"><table class="ptbl"><thead><tr><th>Ngày mua</th><th>Giá mua<small>VNĐ/chỉ</small></th><th>Giá hiện tại<small>Mua vào, VNĐ/chỉ</small></th><th>Ghi chú</th></tr></thead><tbody id="ptb"></tbody></table></div>
+  </section>
   <div class="pick" id="pick"><select id="prod" aria-label="Loại vàng"></select></div>
   <div class="prices">
     <div class="pr s"><div class="l">Bán ra</div><div class="p" id="ps">—</div><div class="d" id="ds"></div></div>
@@ -77,6 +111,11 @@ tbody tr.on td:first-child{font-weight:600}
     <div class="tnote">▲▼ so với giá cuối ngày hôm qua</div>
   </section>
   <div class="hint" id="sub"></div>
+  <section class="code">
+    <label for="code">Xem vàng đã mua</label>
+    <form id="codef"><input id="code" placeholder="Nhập mã (nhiều mã cách nhau bằng dấu phẩy)" autocomplete="off" autocapitalize="none" spellcheck="false"><button>Xem</button></form>
+    <div class="hint" id="codemsg"></div>
+  </section>
 </div>
 <script>
 const PRODUCTS=[["nt","Nhẫn Trơn 9999"],["y980","Vàng Y 980"],["k18","Vàng Tây 18K","QP 610"],["k10","Vàng Trắng 10K"]];
@@ -134,6 +173,7 @@ async function load(){
   let sub=s?"Kiểm tra lúc "+fmtDT(Date.parse(s.checked_at)):"Đang chờ lần thu thập đầu tiên";
   if(s&&!s.visible)sub+=" · bảng giá đang ẩn (ngoài giờ), hiện giá gần nhất";
   else if(s&&s.fail_count>0)sub+=" · "+(s.note||"lần đọc gần nhất lỗi");
+  if(s&&s.source)sub+=" · nguồn: "+(s.source==="firecrawl"?"Firecrawl":"trang tiệm"+(s.note&&s.visible?" (Firecrawl lỗi)":""));
   $("sub").textContent=sub;$("banner").classList.toggle("warn",!!s&&s.fail_count>0);if(document.fonts)document.fonts.ready.then(chev);
   prices();controls();draw();
 }
@@ -199,8 +239,83 @@ function hover(x){
   tip.style.display="block";const w=cv.parentElement.clientWidth,tw=tip.offsetWidth;
   let left=x+14;if(left+tw>w-4)left=x-tw-14;tip.style.left=Math.max(4,left)+"px";tip.style.top="14px";
 }
-addEventListener("resize",draw);
-load();setInterval(load,5*60*1000);
+// ---- vàng đã mua (?code=a,b): shown only for codes typed in or shared in the link
+const KIND=Object.fromEntries(PRODUCTS.map(([k,n])=>[k,n]));
+const pf={holders:[],tab:0,missing:[],hover:null,geo:null};
+const fmtW=w=>w>=10?(w/10).toLocaleString("vi-VN")+" chỉ":w.toLocaleString("vi-VN")+" phân";
+const signed=v=>`<span class="${v>0?"up":v<0?"down":""}">${v>0?"+":v<0?"−":""}${fmtP(Math.abs(v))}đ</span>`;
+const bday=d=>Date.parse((d.length===7?d+"-01":d)+"T00:00:00+07:00");
+const fmtBought=d=>d.length===7?d.slice(5)+"/"+d.slice(0,4):fmtDay(bday(d));
+const codes=()=>(new URLSearchParams(location.search).get("code")||"").split(",").map(c=>c.trim()).filter(Boolean);
+async function loadHoldings(){
+  const cs=codes();$("code").value=cs.join(",");
+  if(!cs.length){$("pf").hidden=true;$("codemsg").textContent="";return}
+  const r=await (await fetch("/api/holdings?code="+encodeURIComponent(cs.join(",")))).json();
+  pf.holders=r.holders;pf.tab=Math.min(pf.tab,Math.max(r.holders.length-1,0));
+  pf.missing=cs.filter(c=>!r.holders.some(h=>h.code===c.toLowerCase()));
+  $("codemsg").textContent=pf.missing.length?"Không tìm thấy mã: "+pf.missing.join(", "):"";
+  $("pf").hidden=!pf.holders.length;renderPf();
+}
+function renderPf(){
+  const h=pf.holders[pf.tab];if(!h)return;
+  $("tabs").innerHTML="";
+  if(pf.holders.length>1)pf.holders.forEach((x,i)=>{const b=document.createElement("button");b.textContent=x.name;b.className=i===pf.tab?"on":"";b.onclick=()=>{pf.tab=i;renderPf()};$("tabs").appendChild(b)});
+  $("pname").textContent=pf.holders.length>1?"":"Vàng của "+h.name;$("pname").hidden=pf.holders.length>1;
+  $("pcost").textContent=h.purchases.length?fmtP(h.total_cost)+"đ":"—";
+  $("pval").textContent=h.total_value!=null&&h.purchases.length?fmtP(h.total_value)+"đ":"—";
+  $("pm").innerHTML=h.margin!=null&&h.purchases.length?signed(h.margin):"—";
+  $("pmp").textContent=h.margin!=null&&h.total_cost?(h.margin>=0?"+":"")+(h.margin/h.total_cost*100).toFixed(2).replace(".",",")+"%":"";
+  $("ptb").innerHTML=h.purchases.length?h.purchases.map(p=>{
+    const w=(p.qty>1?p.qty+" × ":"")+fmtW(p.weight_phan);
+    const fee=p.fee?`<small class="dd">+ phí gia công ${fmtP(p.fee*p.qty)}đ</small>`:"";
+    const now=p.price_now!=null?fmtP(p.price_now)+"đ"+`<small class="dd">${signed(p.value_now-p.cost)}</small>`:"—";
+    return `<tr><td>${fmtBought(p.bought_at)}<small>${KIND[p.kind]} · ${w}</small>${p.note?`<small class="nm">${esc(p.note)}</small>`:""}</td><td class="s">${fmtP(p.price)}đ${fee}</td><td class="b">${now}</td><td class="n">${esc(p.note||"")}</td></tr>`;
+  }).join(""):`<tr><td colspan="4" class="n">Chưa có giao dịch nào.</td></tr>`;
+  const first=h.purchases.length&&bday(h.purchases[0].bought_at);
+  $("mnote").textContent=h.series.length&&h.series[0][0]>first?"Lịch sử giá bắt đầu từ "+fmtDay(h.series[0][0])+", trước đó chưa có dữ liệu.":"";
+  drawMargin();
+}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function drawMargin(){
+  const h=pf.holders[pf.tab],cv=$("mc");if($("pf").hidden||!h)return;
+  const dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+  cv.width=W*dpr;cv.height=H*dpr;const g=cv.getContext("2d");g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,W,H);
+  const narrow=W<520,P={l:narrow?50:76,r:10,t:10,b:26},pw=W-P.l-P.r,ph=H-P.t-P.b,mute=css("--mute");
+  g.font="11px system-ui,sans-serif";g.fillStyle=mute;
+  const now=Date.now(),pts=h.series.length?[...h.series,[now,h.margin??h.series[h.series.length-1][1]]]:[];
+  pf.geo=null;
+  if(!pts.length){g.textAlign="center";g.fillText(h.purchases.length?"Chưa có dữ liệu giá":"Chưa có giao dịch",W/2,H/2);return}
+  const x0=pts[0][0],x1=Math.max(now,x0+36e5),vs=pts.map(p=>p[1]);
+  let lo=Math.min(0,...vs),hi=Math.max(0,...vs);if(hi-lo<1){lo-=1e5;hi+=1e5}const pad=(hi-lo)*.12;lo-=pad;hi+=pad;
+  const X=t=>P.l+(t-x0)/(x1-x0)*pw,Y=v=>P.t+(1-(v-lo)/(hi-lo))*ph;
+  const fy=v=>(v<0?"−":"")+(Math.abs(v)>=1e6?(Math.abs(v)/1e6).toFixed(2).replace(".",",")+"tr":fmtP(Math.round(Math.abs(v)/1000))+"k");
+  g.strokeStyle=css("--line");g.lineWidth=1;g.textAlign="right";g.textBaseline="middle";
+  for(let i=0;i<=4;i++){const v=lo+(hi-lo)*i/4,y=Y(v);g.beginPath();g.moveTo(P.l,y);g.lineTo(W-P.r,y);g.stroke();g.fillText(fy(v),P.l-6,y)}
+  g.strokeStyle=mute;g.beginPath();g.moveTo(P.l,Y(0));g.lineTo(W-P.r,Y(0));g.stroke();
+  g.textAlign="center";g.textBaseline="top";const span=x1-x0,nt=narrow?3:4;
+  for(let i=0;i<=nt;i++){const t=x0+span*i/nt;g.fillText(span<=2*864e5?fmtT(t):fmtD(t),Math.min(Math.max(X(t),P.l+18),W-P.r-18),H-P.b+7)}
+  // step path, filled toward zero: green above, red below
+  const path=()=>{g.beginPath();g.moveTo(X(pts[0][0]),Y(pts[0][1]));for(let i=1;i<pts.length;i++){g.lineTo(X(pts[i][0]),Y(pts[i-1][1]));g.lineTo(X(pts[i][0]),Y(pts[i][1]))}};
+  for(const [c,y0,y1] of [["--up",P.t,Y(0)],["--down",Y(0),P.t+ph]]){g.save();g.beginPath();g.rect(P.l,y0,pw,y1-y0);g.clip();
+    path();g.lineTo(X(pts[pts.length-1][0]),Y(0));g.lineTo(X(pts[0][0]),Y(0));g.closePath();g.globalAlpha=.14;g.fillStyle=css(c);g.fill();
+    g.globalAlpha=1;path();g.strokeStyle=css(c);g.lineWidth=2;g.lineJoin="round";g.stroke();g.restore()}
+  pf.geo={P,pw,x0,x1,W,pts,Y};
+  if(pf.hover!=null){const hx=pf.hover;g.strokeStyle=mute;g.setLineDash([4,4]);g.beginPath();g.moveTo(hx,P.t);g.lineTo(hx,P.t+ph);g.stroke();g.setLineDash([])}
+}
+const mc=$("mc"),mtip=$("mtip");
+function mhover(e){const G=pf.geo,x=e.clientX-mc.getBoundingClientRect().left;
+  if(!G||x<G.P.l||x>G.W-G.P.r){pf.hover=null;mtip.style.display="none";drawMargin();return}
+  pf.hover=x;drawMargin();const t=G.x0+(x-G.P.l)/G.pw*(G.x1-G.x0);let p=null;for(const q of G.pts){if(q[0]<=t)p=q;else break}
+  if(!p){mtip.style.display="none";return}
+  mtip.innerHTML=`<div style="opacity:.7">từ ${fmtDT(p[0])}</div><div>Lãi / lỗ: <b>${(p[1]>0?"+":p[1]<0?"−":"")+fmtP(Math.abs(p[1]))}đ</b></div>`;
+  mtip.style.display="block";const w=mc.parentElement.clientWidth,tw=mtip.offsetWidth;let left=x+14;if(left+tw>w-4)left=x-tw-14;mtip.style.left=Math.max(4,left)+"px";mtip.style.top="14px"}
+mc.addEventListener("pointermove",mhover);mc.addEventListener("pointerdown",mhover);
+mc.addEventListener("pointerleave",e=>{if(e.pointerType==="touch")return;pf.hover=null;mtip.style.display="none";drawMargin()});
+$("codef").onsubmit=e=>{e.preventDefault();const v=$("code").value.split(",").map(c=>c.trim()).filter(Boolean).join(",");
+  const u=new URL(location.href);if(v)u.searchParams.set("code",v);else u.searchParams.delete("code");
+  history.replaceState(null,"",u.pathname+u.search);pf.tab=0;loadHoldings().then(()=>{if(!$("pf").hidden)$("pf").scrollIntoView({behavior:"smooth"})})};
+addEventListener("resize",()=>{draw();drawMargin()});
+load();loadHoldings();setInterval(()=>{load();loadHoldings()},5*60*1000);
 </script>
 </body>
 </html>

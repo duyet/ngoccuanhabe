@@ -1,6 +1,7 @@
 import { DurableObject } from "cloudflare:workers";
 import puppeteer from "@cloudflare/puppeteer";
 import { ogHtml } from "./og.js";
+import { dayStart, holding } from "./portfolio.js";
 import { parseFirecrawl, parseGoldTable, readTable } from "./parse.js";
 import page from "./page.html";
 
@@ -67,7 +68,7 @@ async function extract(env, via) {
     const res = await fetch(SOURCE, { headers: { "user-agent": "Mozilla/5.0 (compatible; ngoc-cua-gold-tracker)", "accept-language": "vi" } });
     if (!res.ok) throw new Error("HTTP " + res.status);
     const parsed = parseGoldTable(await readTable(res));
-    if (!parsed.error) return { parsed, source: "site" };
+    if (!parsed.error) return { parsed, source: "site", note: errs[0] ?? null };
     errs.push("Không đọc được bảng giá: " + parsed.error);
   } catch (e) {
     errs.push("Lỗi tải trang: " + e.message);
@@ -82,16 +83,16 @@ async function crawl(env, via) {
   if (!parsed) {
     const fails = (prev?.fail_count || 0) + 1;
     await env.DB.prepare(
-      `INSERT INTO status(id,checked_at,visible,site_at,fail_count,note) VALUES(1,?1,?2,?3,?4,?5)
-       ON CONFLICT(id) DO UPDATE SET checked_at=?1,fail_count=?4,note=?5`
+      `INSERT INTO status(id,checked_at,visible,site_at,fail_count,note,source) VALUES(1,?1,?2,?3,?4,?5,NULL)
+       ON CONFLICT(id) DO UPDATE SET checked_at=?1,fail_count=?4,note=?5,source=NULL`
     ).bind(now, prev?.visible ?? 0, prev?.site_at ?? null, fails, note).run();
     return { ok: false };
   }
   if (!parsed.visible) {
     await env.DB.prepare(
-      `INSERT INTO status(id,checked_at,visible,site_at,fail_count,note) VALUES(1,?1,0,NULL,0,?2)
-       ON CONFLICT(id) DO UPDATE SET checked_at=?1,visible=0,fail_count=0,note=?2`
-    ).bind(now, "Bảng giá không có trên trang (ngoài giờ mở cửa).").run();
+      `INSERT INTO status(id,checked_at,visible,site_at,fail_count,note,source) VALUES(1,?1,0,NULL,0,?2,?3)
+       ON CONFLICT(id) DO UPDATE SET checked_at=?1,visible=0,fail_count=0,note=?2,source=?3`
+    ).bind(now, note ?? "Bảng giá không có trên trang (ngoài giờ mở cửa).", source).run();
     // keep the previous site_at so the banner still shows the last known update
     return { ok: true, visible: false, source };
   }
@@ -103,9 +104,9 @@ async function crawl(env, via) {
     ).bind(parsed.siteAt, now, ...COLS.map((c) => parsed.prices[c])).run();
   }
   await env.DB.prepare(
-    `INSERT INTO status(id,checked_at,visible,site_at,fail_count,note) VALUES(1,?1,1,?2,0,NULL)
-     ON CONFLICT(id) DO UPDATE SET checked_at=?1,visible=1,site_at=?2,fail_count=0,note=NULL`
-  ).bind(now, parsed.siteAt).run();
+    `INSERT INTO status(id,checked_at,visible,site_at,fail_count,note,source) VALUES(1,?1,1,?2,0,?3,?4)
+     ON CONFLICT(id) DO UPDATE SET checked_at=?1,visible=1,site_at=?2,fail_count=0,note=?3,source=?4`
+  ).bind(now, parsed.siteAt, note, source).run();
   return { ok: true, visible: true, changed, source };
 }
 
@@ -198,9 +199,35 @@ async function api(env, url, ctx) {
   // Self-heal: if the alarm chain ever stops, the next page view re-arms it.
   if (!status || Date.now() - Date.parse(status.checked_at) > 2 * 60 * MIN) ctx.waitUntil(crawler(env).ensureAlarm());
   return Response.json(
-    { latest: d.latest, previous: d.previous, yesterday: d.yesterday, status: status && { checked_at: status.checked_at, visible: !!status.visible, fail_count: status.fail_count, note: status.note },
+    { latest: d.latest, previous: d.previous, yesterday: d.yesterday, status: status && { checked_at: status.checked_at, visible: !!status.visible, fail_count: status.fail_count, note: status.note, source: status.source },
       last_update: d.last_update, rows: d.rows },
     { headers: { "cache-control": "public, max-age=60" } }
+  );
+}
+
+// ?code=a,b → each holder's purchases, totals and margin series. Unknown codes are left out.
+async function holdings(env, url) {
+  const codes = [...new Set((url.searchParams.get("code") || "").toLowerCase().split(",").map((c) => c.trim()).filter(Boolean))].slice(0, 10);
+  if (!codes.length) return Response.json({ holders: [] });
+  const found = (await env.DB.prepare(`SELECT * FROM holders WHERE code IN (${codes.map((_, i) => "?" + (i + 1)).join(",")})`)
+    .bind(...codes).all()).results;
+  const holders = codes.map((c) => found.find((h) => h.code === c)).filter(Boolean);
+  if (!holders.length) return Response.json({ holders: [] });
+  const purchases = (await env.DB.prepare(
+    `SELECT * FROM purchases WHERE code IN (${holders.map((_, i) => "?" + (i + 1)).join(",")}) ORDER BY bought_at, id`
+  ).bind(...holders.map((h) => h.code)).all()).results;
+  const first = purchases[0]?.bought_at;
+  // readings from the one in effect on the first purchase day onward
+  const rows = first ? (await env.DB.prepare(
+    `SELECT site_at, nt_buy, y980_buy, k18_buy, k10_buy FROM readings WHERE id >= COALESCE(
+       (SELECT id FROM readings WHERE datetime(site_at) <= datetime(?1) ORDER BY datetime(site_at) DESC, id DESC LIMIT 1), 0)
+     ORDER BY datetime(site_at), id`
+  ).bind(new Date(dayStart(first)).toISOString()).all()).results : [];
+  const latest = await env.DB.prepare("SELECT * FROM readings ORDER BY datetime(site_at) DESC, id DESC LIMIT 1").first();
+  return Response.json(
+    { latest_at: latest?.site_at ?? null,
+      holders: holders.map((h) => holding(h, purchases.filter((p) => p.code === h.code), rows, latest)) },
+    { headers: { "cache-control": "private, no-store", "x-robots-tag": "noindex" } }
   );
 }
 
@@ -227,6 +254,7 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     if (url.pathname === "/api/data") return api(env, url, ctx);
+    if (url.pathname === "/api/holdings") return holdings(env, url);
     if (url.pathname === "/api/crawl") {
       if (req.method !== "POST") return new Response("POST only", { status: 405 });
       // Manual trigger and watchdog (GitHub Actions). Throttled inside the Crawler so it can't hammer the shop's site.
