@@ -45,6 +45,7 @@ button:hover{color:var(--ink)}
 .lg button{display:inline-flex;align-items:center;gap:7px;font-size:13px;border-bottom:0}
 .lg i{width:8px;height:8px;border-radius:50%;display:inline-block}
 .lg .off{opacity:.4}
+.lg.k button{border-bottom:1.5px solid transparent}.lg.k button.on{color:var(--ink);border-bottom-color:var(--ink)}
 .chart{position:relative;margin:0 -6px}
 canvas{width:100%;height:clamp(230px,56vw,320px);display:block;touch-action:pan-y;cursor:crosshair}
 #tip,.tipx{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.5;display:none;white-space:nowrap;z-index:2}
@@ -120,7 +121,7 @@ tbody tr.on td:first-child{font-weight:600}
   </div>
   <div class="bar"><div id="ranges"></div><button id="reset" hidden>Đặt lại zoom</button></div>
   <div class="chart"><canvas id="c"></canvas><div id="tip"></div></div>
-  <div class="bar"><div class="lg" id="lines"></div></div>
+  <div class="bar"><div class="lg" id="lines"></div><div class="lg k" id="kind"></div></div>
   <section class="tbl">
     <div class="th"><h2>Bảng giá vàng <span>(giá tham khảo)</span></h2><span id="tat"></span></div>
     <table><thead><tr><th>Loại vàng</th><th>Mua vào<small>VNĐ/chỉ</small></th><th>Bán ra<small>VNĐ/chỉ</small></th></tr></thead><tbody id="tb"></tbody></table>
@@ -148,7 +149,8 @@ tbody tr.on td:first-child{font-weight:600}
 const PRODUCTS=[["nt","Nhẫn Trơn 9999"],["y980","Vàng Y 980"],["k18","Vàng Tây 18K","QP 610"],["k10","Vàng Trắng 10K"]];
 const RANGES=[["1","1 ngày"],["7","7 ngày"],["30","30 ngày"],["all","Tất cả"]];
 const LINES=[["sell","Bán ra","--sell"],["buy","Mua vào","--buy"]];
-const st={prod:"nt",range:"7",on:{sell:true,buy:true},rows:[],latest:null,prev:null,day:null,updated:null,view:null,hover:null,sel:null};
+const st={prod:"nt",range:"7",on:{sell:true,buy:true},rows:[],latest:null,prev:null,day:null,updated:null,view:null,hover:null,sel:null,type:"line",iv:"hour"};
+const TYPES=[["line","Đường"],["candle","Nến"]],IVS=[["hour","Giờ"],["day","Ngày"]];
 const $=id=>document.getElementById(id);
 const TZ="Asia/Ho_Chi_Minh";
 const fmtDT=t=>new Intl.DateTimeFormat("vi-VN",{timeZone:TZ,hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit",year:"numeric",hour12:false}).format(t);
@@ -181,10 +183,15 @@ function table(){
 }
 function controls(){
   $("ranges").innerHTML="";
-  for(const [k,l] of RANGES){const b=document.createElement("button");b.textContent=l;b.className=st.range===k?"on":"";b.onclick=()=>{st.range=k;st.view=null;load()};$("ranges").appendChild(b)}
+  for(const [k,l] of RANGES){const b=document.createElement("button");b.textContent=l;b.className=st.range===k?"on":"";b.onclick=()=>{st.range=k;st.iv=k==="1"||k==="7"?"hour":"day";st.view=null;load()};$("ranges").appendChild(b)}
   $("lines").innerHTML="";
   for(const [k,l,c] of LINES){const b=document.createElement("button");b.className=st.on[k]?"":"off";b.innerHTML=`<i style="background:var(${c})"></i>${l}`;
-    b.onclick=()=>{const o=k==="sell"?"buy":"sell";if(st.on[k]&&!st.on[o])return;st.on[k]=!st.on[k];st.view=null;controls();draw()};$("lines").appendChild(b)}
+    b.onclick=()=>{const o=k==="sell"?"buy":"sell";
+      if(st.type==="candle")st.on={[k]:true,[o]:false};else{if(st.on[k]&&!st.on[o])return;st.on[k]=!st.on[k]}st.view=null;controls();draw()};$("lines").appendChild(b)}
+  $("kind").innerHTML="";
+  const kb=(list,key,fn)=>{for(const [k,l] of list){const b=document.createElement("button");b.textContent=l;b.className=st[key]===k?"on":"";b.onclick=()=>{st[key]=k;fn&&fn();st.view=null;controls();draw()};$("kind").appendChild(b)}};
+  kb(TYPES,"type",()=>{if(st.type==="candle")st.on={sell:st.on.sell,buy:!st.on.sell}});
+  if(st.type==="candle")kb(IVS,"iv");
   $("reset").hidden=!st.view;
 }
 const sel=$("prod");for(const [k,n] of PRODUCTS){const o=document.createElement("option");o.value=k;o.textContent=n;sel.appendChild(o)}
@@ -213,6 +220,19 @@ function domainX(){
   const lo=st.range==="all"?first:now-(+st.range)*864e5;
   return [Math.min(lo,now-36e5),now];
 }
+// OHLC buckets (hour, or ICT day) of one price from the change log: open = price in effect at bucket start
+function candles(k,x0,x1){
+  const key=st.prod+"_"+k,hr=st.iv==="hour",step=hr?36e5:864e5,off=hr?0:7*36e5,rows=st.rows,out=[];
+  if(!rows.length)return out;
+  const bk=t=>Math.floor((t+off)/step)*step-off;let i=0,cur=null;
+  for(let b=bk(Math.max(x0,rows[0].t));b<x1&&b<=Date.now();b+=step){
+    while(i<rows.length&&rows[i].t<b){cur=rows[i][key];i++}
+    let o=cur,h=cur,l=cur,c=cur;
+    while(i<rows.length&&rows[i].t<b+step){const v=rows[i][key];if(o==null)o=h=l=v;h=Math.max(h,v);l=Math.min(l,v);c=cur=v;i++}
+    if(o!=null)out.push({t:b,step,o,h,l,c});
+  }
+  return out;
+}
 let geo=null;
 const col=c=>css(c);
 function draw(){
@@ -222,9 +242,10 @@ function draw(){
   const fy=v=>narrow?(v/1e6).toFixed(2).replace(".",",")+"tr":fmtP(Math.round(v/1000)*1000);
   const [x0,x1]=domainX();
   const ser=LINES.filter(l=>st.on[l[0]]).map(([k,l,c])=>({k,l,c:col(c),pts:st.rows.map(r=>[r.t,r[st.prod+"_"+k]])}));
-  const vals=[];for(const s of ser){let carry=null;for(const [t,v] of s.pts){if(t<=x0)carry=v;else if(t<=x1)vals.push(v)}if(carry!=null)vals.push(carry)}
+  const kc=st.type==="candle"?(st.on.sell?"sell":"buy"):null,cd=kc?candles(kc,x0,x1):null;
+  const vals=[];if(cd)for(const c of cd)vals.push(c.h,c.l);else for(const s of ser){let carry=null;for(const [t,v] of s.pts){if(t<=x0)carry=v;else if(t<=x1)vals.push(v)}if(carry!=null)vals.push(carry)}
   const mute=css("--mute"),line=css("--line");
-  geo={P,pw,ph,x0,x1,W,H,ser};
+  geo={P,pw,ph,x0,x1,W,H,ser,cd,kc};
   g.font="11px system-ui,sans-serif";g.fillStyle=mute;g.strokeStyle=line;g.lineWidth=1;
   if(!vals.length){g.textAlign="center";g.fillText(st.rows.length?"Không có thay đổi giá trong khoảng này":"Chưa có dữ liệu",W/2,H/2);return}
   let lo=Math.min(...vals),hi=Math.max(...vals);if(hi-lo<1){lo-=1;hi+=1}const pad=(hi-lo)*.12||hi*.01;lo-=pad;hi+=pad;
@@ -234,7 +255,11 @@ function draw(){
   g.textAlign="center";g.textBaseline="top";const span=x1-x0,nt=narrow?3:4;
   for(let i=0;i<=nt;i++){const t=x0+span*i/nt;g.fillText(span<=2*864e5?fmtT(t):fmtD(t)+(span<=7*864e5&&!narrow?" "+fmtT(t):""),Math.min(Math.max(X(t),P.l+18),W-P.r-18),H-P.b+7)}
   g.save();g.beginPath();g.rect(P.l,P.t-2,pw,ph+4);g.clip();
-  for(const s of ser){g.strokeStyle=s.c;g.fillStyle=s.c;g.lineWidth=2;g.lineJoin="round";g.beginPath();
+  if(cd){const cw=Math.max(1,Math.min(18,pw*cd[0]?.step/(x1-x0)*.7||1));
+    for(const c of cd){const x=X(c.t+c.step/2),col=c.c>c.o?css("--up"):c.c<c.o?css("--down"):mute;g.strokeStyle=g.fillStyle=col;g.lineWidth=1;
+      g.beginPath();g.moveTo(x,Y(c.h));g.lineTo(x,Y(c.l));g.stroke();
+      const y1=Y(Math.max(c.o,c.c)),y2=Y(Math.min(c.o,c.c));g.fillRect(x-cw/2,y1,cw,Math.max(1,y2-y1))}}
+  else for(const s of ser){g.strokeStyle=s.c;g.fillStyle=s.c;g.lineWidth=2;g.lineJoin="round";g.beginPath();
     let cur=null,started=false;
     for(const [t,v] of s.pts){if(t<=x0){cur=v;continue}
       if(!started){started=true;if(cur!=null)g.moveTo(X(x0),Y(cur));else g.moveTo(X(t),Y(v))}
@@ -246,7 +271,7 @@ function draw(){
   geo.X=X;geo.Y=Y;
   if(st.sel){g.fillStyle="rgba(120,120,120,.18)";const a=Math.min(st.sel[0],st.sel[1]),b=Math.max(st.sel[0],st.sel[1]);g.fillRect(a,P.t,b-a,ph)}
   if(st.hover!=null){const hx=st.hover,t=x0+(hx-P.l)/pw*(x1-x0);g.strokeStyle=mute;g.setLineDash([4,4]);g.beginPath();g.moveTo(hx,P.t);g.lineTo(hx,P.t+ph);g.stroke();g.setLineDash([]);
-    for(const s of ser){const v=at(s,t);if(v!=null){g.fillStyle=s.c;g.beginPath();g.arc(hx,Y(v),4.5,0,7);g.fill()}}}
+    if(!cd)for(const s of ser){const v=at(s,t);if(v!=null){g.fillStyle=s.c;g.beginPath();g.arc(hx,Y(v),4.5,0,7);g.fill()}}}
 }
 function at(s,t){let v=null;for(const [pt,pv] of s.pts){if(pt<=t)v=pv;else break}return v}
 function rowAt(t){let r=null;for(const x of st.rows){if(x.t<=t)r=x;else break}return r}
@@ -264,8 +289,13 @@ cv.addEventListener("dblclick",resetZoom);$("reset").onclick=resetZoom;
 function hover(x){
   if(!geo||!geo.ser.length||x<geo.P.l||x>geo.W-geo.P.r){st.hover=null;tip.style.display="none";draw();return}
   st.hover=x;const t=geo.x0+(x-geo.P.l)/geo.pw*(geo.x1-geo.x0),r=rowAt(t);draw();
+  const cn=geo.cd&&geo.cd.find(c=>t>=c.t&&t<c.t+c.step);
+  if(geo.cd){if(!cn){tip.style.display="none";return}
+    const nm=LINES.find(l=>l[0]===geo.kc)[1];
+    tip.innerHTML=`<div style="opacity:.7">${st.iv==="hour"?fmtDT(cn.t):fmtDay(cn.t)} · ${nm}</div>`+[["Mở",cn.o],["Cao",cn.h],["Thấp",cn.l],["Đóng",cn.c]].map(([l,v])=>`<div>${l}: <b>${fmtP(v)}</b></div>`).join("")}
+  else{
   if(!r){tip.style.display="none";return}
-  tip.innerHTML=`<div style="opacity:.7">từ ${fmtDT(r.t)}</div>`+geo.ser.map(s=>`<div><span style="color:${s.c}">●</span> ${s.l}: <b>${fmtP(r[st.prod+"_"+s.k])}</b></div>`).join("");
+  tip.innerHTML=`<div style="opacity:.7">từ ${fmtDT(r.t)}</div>`+geo.ser.map(s=>`<div><span style="color:${s.c}">●</span> ${s.l}: <b>${fmtP(r[st.prod+"_"+s.k])}</b></div>`).join("")}
   tip.style.display="block";const w=cv.parentElement.clientWidth,tw=tip.offsetWidth;
   let left=x+14;if(left+tw>w-4)left=x-tw-14;tip.style.left=Math.max(4,left)+"px";tip.style.top="14px";
 }
