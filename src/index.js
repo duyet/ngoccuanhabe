@@ -2,7 +2,7 @@ import { DurableObject } from "cloudflare:workers";
 import puppeteer from "@cloudflare/puppeteer";
 import { ogHtml } from "./og.js";
 import { dayStart, holding } from "./portfolio.js";
-import { nextAt } from "./schedule.js";
+import { isOpen, nextAt } from "./schedule.js";
 import { parseFirecrawl, parseGoldTable, readTable } from "./parse.js";
 import page from "./page.html";
 
@@ -120,7 +120,8 @@ export class Crawler extends DurableObject {
     await this.ctx.storage.setAlarm(nextAt());
     let changed = false;
     try {
-      changed = !!(await crawl(this.env)).changed;
+      // Outside shop hours the metered Firecrawl call is skipped; the own parser is free.
+      changed = !!(await crawl(this.env, isOpen(Date.now()) ? undefined : "site")).changed;
     } catch (e) {
       console.error("crawl failed", e);
     }
@@ -264,7 +265,7 @@ export default {
       const png = await crawler(env).ogImage();
       return png ? new Response(png, { headers: { "content-type": "image/png", "cache-control": "public, max-age=900" } }) : new Response("No data", { status: 404 });
     }
-    if (url.pathname === "/") return new Response(await withMeta(env, url), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60" } });
+    if (url.pathname === "/") return new Response(await withMeta(env, url), { headers: { "content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=60", "x-content-type-options": "nosniff", "x-frame-options": "DENY" } });
     return new Response("Not found", { status: 404 });
   },
 };
