@@ -15,7 +15,11 @@ assert.ok(isOpen(T("2026-12-19T15:00:00")), "Saturday afternoon open");
 
 // open: every 30 min
 assert.equal(nextAt(T("2026-12-14T09:00:00")), T("2026-12-14T09:30:00"));
-assert.equal(nextAt(T("2026-12-14T11:45:00")), T("2026-12-14T12:15:00"), "one check just after closing catches late updates");
+assert.equal(nextAt(T("2026-12-14T11:45:00")), T("2026-12-14T11:57:00"), "last check 3 min before closing, while the table is still up");
+assert.equal(nextAt(T("2026-12-14T11:27:00")), T("2026-12-14T11:57:00"));
+assert.equal(nextAt(T("2026-12-14T19:40:00")), T("2026-12-14T19:57:00"));
+assert.equal(nextAt(T("2026-12-14T19:57:00")), T("2026-12-14T20:27:00"), "after the last check the 30 min step resumes (closed then)");
+assert.equal(nextAt(T("2026-12-18T11:30:00")), T("2026-12-18T11:57:00"), "Friday morning close");
 // closed: hourly, but never later than opening
 assert.equal(nextAt(T("2026-12-14T02:00:00")), T("2026-12-14T03:00:00"));
 assert.equal(nextAt(T("2026-12-14T07:00:00")), T("2026-12-14T07:30:00"));
