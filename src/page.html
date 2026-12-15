@@ -183,8 +183,8 @@ function controls(){
   $("ranges").innerHTML="";
   for(const [k,l] of RANGES){const b=document.createElement("button");b.textContent=l;b.className=st.range===k?"on":"";b.onclick=()=>{st.range=k;st.iv="day";st.view=null;load()};$("ranges").appendChild(b)}
   const ct=$("chart-type");ct.innerHTML="";
-  const lineSvg='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7v12M4 12h3m-3 3h12a2 2 0 0 0 2 2v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2a2 2 0 0 0-2-2H4"/><circle cx="4" cy="7" r="3"/><circle cx="16" cy="15" r="3"/></svg>';
-  const candleSvg='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M5 5h14"/><path d="M5 11h14"/><path d="M5 17h14"/></svg>';
+  const lineSvg='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M6 9h.01M6 15h.01M6 21h.01M18 9h.01M18 15h.01M18 21h.01"/></svg>';
+  const candleSvg='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" fill="none"><rect x="6" y="6" width="12" height="12"/><line x1="12" y1="3" x2="12" y2="21"/></svg>';
   for(const [k,l,svg] of [["line","Đường",lineSvg],["candle","Nến",candleSvg]]){
     const b=document.createElement("button");b.className=st.type===k?"on":"";b.title=l;b.innerHTML=svg;b.setAttribute("aria-label",l);
     b.onclick=()=>{st.type=k;if(st.type==="candle")st.on={sell:st.on.sell,buy:!st.on.sell};st.view=null;controls();draw()};ct.appendChild(b)}
