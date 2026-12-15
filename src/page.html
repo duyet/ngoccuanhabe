@@ -149,8 +149,8 @@ tbody tr.on td:first-child{font-weight:600}
 const PRODUCTS=[["nt","Nhẫn Trơn 9999"],["y980","Vàng Y 980"],["k18","Vàng Tây 18K","QP 610"],["k10","Vàng Trắng 10K"]];
 const RANGES=[["1","1 ngày"],["7","7 ngày"],["30","30 ngày"],["all","Tất cả"]];
 const LINES=[["sell","Bán ra","--sell"],["buy","Mua vào","--buy"]];
-const st={prod:"nt",range:"7",on:{sell:true,buy:true},rows:[],latest:null,prev:null,day:null,updated:null,view:null,hover:null,sel:null,type:"line",iv:"hour"};
-const TYPES=[["line","Đường"],["candle","Nến"]],IVS=[["hour","Giờ"],["day","Ngày"]];
+const st={prod:"nt",range:"7",on:{sell:true,buy:true},rows:[],latest:null,prev:null,day:null,updated:null,view:null,hover:null,sel:null,type:"line",iv:"day"};
+const TYPES=[["line","Đường"],["candle","Nến"]];
 const $=id=>document.getElementById(id);
 const TZ="Asia/Ho_Chi_Minh";
 const fmtDT=t=>new Intl.DateTimeFormat("vi-VN",{timeZone:TZ,hour:"2-digit",minute:"2-digit",day:"2-digit",month:"2-digit",year:"numeric",hour12:false}).format(t);
@@ -183,7 +183,7 @@ function table(){
 }
 function controls(){
   $("ranges").innerHTML="";
-  for(const [k,l] of RANGES){const b=document.createElement("button");b.textContent=l;b.className=st.range===k?"on":"";b.onclick=()=>{st.range=k;st.iv=k==="1"||k==="7"?"hour":"day";st.view=null;load()};$("ranges").appendChild(b)}
+  for(const [k,l] of RANGES){const b=document.createElement("button");b.textContent=l;b.className=st.range===k?"on":"";b.onclick=()=>{st.range=k;st.iv="day";st.view=null;load()};$("ranges").appendChild(b)}
   $("lines").innerHTML="";
   for(const [k,l,c] of LINES){const b=document.createElement("button");b.className=st.on[k]?"":"off";b.innerHTML=`<i style="background:var(${c})"></i>${l}`;
     b.onclick=()=>{const o=k==="sell"?"buy":"sell";
@@ -191,7 +191,6 @@ function controls(){
   $("kind").innerHTML="";
   const kb=(list,key,fn)=>{for(const [k,l] of list){const b=document.createElement("button");b.textContent=l;b.className=st[key]===k?"on":"";b.onclick=()=>{st[key]=k;fn&&fn();st.view=null;controls();draw()};$("kind").appendChild(b)}};
   kb(TYPES,"type",()=>{if(st.type==="candle")st.on={sell:st.on.sell,buy:!st.on.sell}});
-  if(st.type==="candle")kb(IVS,"iv");
   $("reset").hidden=!st.view;
 }
 const sel=$("prod");for(const [k,n] of PRODUCTS){const o=document.createElement("option");o.value=k;o.textContent=n;sel.appendChild(o)}
@@ -222,7 +221,7 @@ function domainX(){
 }
 // OHLC buckets (hour, or ICT day) of one price from the change log: open = price in effect at bucket start
 function candles(k,x0,x1){
-  const key=st.prod+"_"+k,hr=st.iv==="hour",step=hr?36e5:864e5,off=hr?0:7*36e5,rows=st.rows,out=[];
+  const key=st.prod+"_"+k,step=864e5,off=7*36e5,rows=st.rows,out=[];
   if(!rows.length)return out;
   const bk=t=>Math.floor((t+off)/step)*step-off;let i=0,cur=null;
   for(let b=bk(Math.max(x0,rows[0].t));b<x1&&b<=Date.now();b+=step){
@@ -292,7 +291,7 @@ function hover(x){
   const cn=geo.cd&&geo.cd.find(c=>t>=c.t&&t<c.t+c.step);
   if(geo.cd){if(!cn){tip.style.display="none";return}
     const nm=LINES.find(l=>l[0]===geo.kc)[1];
-    tip.innerHTML=`<div style="opacity:.7">${st.iv==="hour"?fmtDT(cn.t):fmtDay(cn.t)} · ${nm}</div>`+[["Mở",cn.o],["Cao",cn.h],["Thấp",cn.l],["Đóng",cn.c]].map(([l,v])=>`<div>${l}: <b>${fmtP(v)}</b></div>`).join("")}
+    tip.innerHTML=`<div style="opacity:.7">${fmtDay(cn.t)} · ${nm}</div>`+[["Mở",cn.o],["Cao",cn.h],["Thấp",cn.l],["Đóng",cn.c]].map(([l,v])=>`<div>${l}: <b>${fmtP(v)}</b></div>`).join("")}
   else{
   if(!r){tip.style.display="none";return}
   tip.innerHTML=`<div style="opacity:.7">từ ${fmtDT(r.t)}</div>`+geo.ser.map(s=>`<div><span style="color:${s.c}">●</span> ${s.l}: <b>${fmtP(r[st.prod+"_"+s.k])}</b></div>`).join("")}
