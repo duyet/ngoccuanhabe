@@ -41,11 +41,10 @@ button:hover{color:var(--ink)}
 #ranges{display:flex;gap:16px}
 #ranges button.on{color:var(--ink);border-bottom-color:var(--ink)}
 #reset{font-size:13px}
-.lg{display:flex;gap:16px}
-.lg button{display:inline-flex;align-items:center;gap:7px;font-size:13px;border-bottom:0}
-.lg i{width:8px;height:8px;border-radius:50%;display:inline-block}
-.lg .off{opacity:.4}
-.lg.k button{border-bottom:1.5px solid transparent}.lg.k button.on{color:var(--ink);border-bottom-color:var(--ink)}
+#chart-type{display:flex;gap:8px}
+#chart-type button{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:8px;border-bottom:0;background:transparent}
+#chart-type button.on{color:var(--ink);background:var(--tint)}
+#chart-type button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .chart{position:relative;margin:0 -6px}
 canvas{width:100%;height:clamp(230px,56vw,320px);display:block;touch-action:pan-y;cursor:crosshair}
 #tip,.tipx{position:absolute;pointer-events:none;background:var(--ink);color:var(--bg);padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.5;display:none;white-space:nowrap;z-index:2}
@@ -119,9 +118,8 @@ tbody tr.on td:first-child{font-weight:600}
     <div class="pr s"><div class="l">Bán ra</div><div class="p" id="ps">—</div><div class="d" id="ds"></div></div>
     <div class="pr b"><div class="l">Mua vào</div><div class="p" id="pb">—</div><div class="d" id="db"></div></div>
   </div>
-  <div class="bar"><div id="ranges"></div><button id="reset" hidden>Đặt lại zoom</button></div>
+  <div class="bar"><div id="ranges"></div><div id="chart-type"></div><button id="reset" hidden>Đặt lại zoom</button></div>
   <div class="chart"><canvas id="c"></canvas><div id="tip"></div></div>
-  <div class="bar"><div class="lg" id="lines"></div><div class="lg k" id="kind"></div></div>
   <section class="tbl">
     <div class="th"><h2>Bảng giá vàng <span>(giá tham khảo)</span></h2><span id="tat"></span></div>
     <table><thead><tr><th>Loại vàng</th><th>Mua vào<small>VNĐ/chỉ</small></th><th>Bán ra<small>VNĐ/chỉ</small></th></tr></thead><tbody id="tb"></tbody></table>
@@ -184,13 +182,12 @@ function table(){
 function controls(){
   $("ranges").innerHTML="";
   for(const [k,l] of RANGES){const b=document.createElement("button");b.textContent=l;b.className=st.range===k?"on":"";b.onclick=()=>{st.range=k;st.iv="day";st.view=null;load()};$("ranges").appendChild(b)}
-  $("lines").innerHTML="";
-  for(const [k,l,c] of LINES){const b=document.createElement("button");b.className=st.on[k]?"":"off";b.innerHTML=`<i style="background:var(${c})"></i>${l}`;
-    b.onclick=()=>{const o=k==="sell"?"buy":"sell";
-      if(st.type==="candle")st.on={[k]:true,[o]:false};else{if(st.on[k]&&!st.on[o])return;st.on[k]=!st.on[k]}st.view=null;controls();draw()};$("lines").appendChild(b)}
-  $("kind").innerHTML="";
-  const kb=(list,key,fn)=>{for(const [k,l] of list){const b=document.createElement("button");b.textContent=l;b.className=st[key]===k?"on":"";b.onclick=()=>{st[key]=k;fn&&fn();st.view=null;controls();draw()};$("kind").appendChild(b)}};
-  kb(TYPES,"type",()=>{if(st.type==="candle")st.on={sell:st.on.sell,buy:!st.on.sell}});
+  const ct=$("chart-type");ct.innerHTML="";
+  const lineSvg='<svg viewBox="0 0 24 24"><polyline points="4 18 8 10 12 14 16 6 20 2"/></svg>';
+  const candleSvg='<svg viewBox="0 0 24 24"><path d="M9 18v-6"/><path d="M15 6v12"/><path d="M7 18h4"/><path d="M13 6h4"/></svg>';
+  for(const [k,l,svg] of [["line","Đường",lineSvg],["candle","Nến",candleSvg]]){
+    const b=document.createElement("button");b.className=st.type===k?"on":"";b.title=l;b.innerHTML=svg;b.setAttribute("aria-label",l);
+    b.onclick=()=>{st.type=k;if(st.type==="candle")st.on={sell:st.on.sell,buy:!st.on.sell};st.view=null;controls();draw()};ct.appendChild(b)}
   $("reset").hidden=!st.view;
 }
 const sel=$("prod");for(const [k,n] of PRODUCTS){const o=document.createElement("option");o.value=k;o.textContent=n;sel.appendChild(o)}
