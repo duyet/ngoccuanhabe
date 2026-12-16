@@ -28,7 +28,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-app
 #banner.warn #sub{color:var(--down)}
 .pick{position:relative;margin:28px 0 22px}
 select{appearance:none;-webkit-appearance:none;border:0;background:transparent;color:var(--ink);font:500 clamp(24px,7vw,32px)/1.2 var(--serif);padding:2px 30px 2px 0;margin:0;cursor:pointer;max-width:100%;outline-offset:4px}
-.pick::after{content:"";position:absolute;left:var(--cx,0);top:50%;width:8px;height:8px;border-right:1.5px solid var(--mute);border-bottom:1.5px solid var(--mute);transform:translateY(-70%) rotate(45deg);pointer-events:none}
+.pick-chev{position:absolute;left:var(--cx,0);top:50%;width:14px;height:8px;transform:translateY(-50%);color:var(--mute);pointer-events:none}
 .prices{display:grid;grid-template-columns:1fr 1fr;gap:20px;padding-bottom:26px;border-bottom:1px solid var(--line)}
 .pr .l{font-size:12px;color:var(--mute);letter-spacing:.06em;text-transform:uppercase}
 .pr .p{font:500 clamp(26px,8.4vw,44px)/1.1 var(--serif);font-variant-numeric:tabular-nums;white-space:nowrap;margin-top:6px}
@@ -113,7 +113,7 @@ tbody tr.on td:first-child{font-weight:600}
 <body>
 <div class="wrap">
   <div class="head" id="banner"><span>Ngọc Của Nhà Bè · VNĐ/chỉ</span><span>Cập nhật <b id="last">…</b><button id="theme" onclick="toggleTheme()"></button></span></div>
-  <div class="pick" id="pick"><select id="prod" aria-label="Loại vàng"></select></div>
+  <div class="pick" id="pick"><select id="prod" aria-label="Loại vàng"></select><svg class="pick-chev" viewBox="0 0 12 8" aria-hidden="true"><path d="M3 2.5 6 5.5 9 2.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   <div class="prices">
     <div class="pr s"><div class="l">Bán ra</div><div class="p" id="ps">—</div><div class="d" id="ds"></div></div>
     <div class="pr b"><div class="l">Mua vào</div><div class="p" id="pb">—</div><div class="d" id="db"></div></div>
@@ -183,8 +183,8 @@ function controls(){
   $("ranges").innerHTML="";
   for(const [k,l] of RANGES){const b=document.createElement("button");b.textContent=l;b.className=st.range===k?"on":"";b.onclick=()=>{st.range=k;st.iv="day";st.view=null;load()};$("ranges").appendChild(b)}
   const ct=$("chart-type");ct.innerHTML="";
-  const lineSvg='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none"><path d="M6 9h.01M6 15h.01M6 21h.01M18 9h.01M18 15h.01M18 21h.01"/></svg>';
-  const candleSvg='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5" fill="none"><rect x="6" y="6" width="12" height="12"/><line x1="12" y1="3" x2="12" y2="21"/></svg>';
+  const lineSvg='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="19" r="1.4"/><circle cx="11" cy="13" r="1.4"/><circle cx="17" cy="8" r="1.4"/><path d="M5 19 11 13 17 8"/></svg>';
+  const candleSvg='<svg viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="7" width="6" height="12" rx="1"/><line x1="12" y1="3" x2="12" y2="21"/></svg>';
   for(const [k,l,svg] of [["line","Đường",lineSvg],["candle","Nến",candleSvg]]){
     const b=document.createElement("button");b.className=st.type===k?"on":"";b.title=l;b.innerHTML=svg;b.setAttribute("aria-label",l);
     b.onclick=()=>{st.type=k;if(st.type==="candle")st.on={sell:st.on.sell,buy:!st.on.sell};st.view=null;controls();draw()};ct.appendChild(b)}
@@ -374,7 +374,9 @@ $("codef").onsubmit=e=>{e.preventDefault();const v=$("code").value.split(",").ma
   const u=new URL(location.href);if(v)u.searchParams.set("code",v);else u.searchParams.delete("code");
   history.replaceState(null,"",u.pathname+u.search);pf.tab=0;loadHoldings().then(()=>{if(!$("pf").hidden)$("pf").scrollIntoView({behavior:"smooth"})})};
 addEventListener("resize",()=>{draw();drawMargin()});
-const themeBtn=()=>{const d=document.documentElement.dataset.theme==="dark";$("theme").textContent=d?"☀":"☾";$("theme").setAttribute("aria-label",d?"Chế độ sáng":"Chế độ tối");$("theme").title=$("theme").getAttribute("aria-label")};
+const SUN='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="5.2" y1="5.2" x2="7" y2="7"/><line x1="17" y1="17" x2="18.8" y2="18.8"/><line x1="17" y1="7" x2="18.8" y2="5.2"/><line x1="5.2" y1="17" x2="7" y2="14.8"/></svg>';
+const MOON='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="12" r="4"/><circle cx="15" cy="12" r="4" fill="var(--bg)" stroke="none"/></svg>';
+const themeBtn=()=>{const d=document.documentElement.dataset.theme==="dark";$("theme").innerHTML=d?SUN:MOON;$("theme").setAttribute("aria-label",d?"Chế độ sáng":"Chế độ tối");$("theme").title=$("theme").getAttribute("aria-label")};
 themeBtn();addEventListener("themechange",()=>{themeBtn();draw();drawMargin()});
 load();loadHoldings();setInterval(()=>{load();loadHoldings()},5*60*1000);
 </script>
